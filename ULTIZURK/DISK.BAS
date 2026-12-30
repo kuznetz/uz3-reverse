@@ -23,8 +23,8 @@ COMMON SHARED g_pal_buf()            ' DGROUP:0A58 - palette (1D, 0..770)
 COMMON SHARED g_invlo$()             ' DGROUP:0A90 - inventory INVLO (2D)
 COMMON SHARED g_buf_a$()             ' DGROUP:0ABE - inventory INVGM (2D)
 COMMON SHARED g_invbox$()            ' DGROUP:0AEC - inventory INVBOX (2D)
-COMMON SHARED g_items$()             ' DGROUP:0B1A - inventory INVARMGM (2D)
-COMMON SHARED g_invarmlo$()          ' DGROUP:0B48 - inventory INVARMLO (2D)
+COMMON SHARED g_gm_equip$()          ' DGROUP:0B1A - inventory INVARMGM (2D)
+COMMON SHARED g_losi_equip$()        ' DGROUP:0B48 - inventory INVARMLO (2D)
 
 ' --- LONG cells ---
 COMMON SHARED g_screen_off&          ' DGROUP:0B76
@@ -63,7 +63,7 @@ COMMON SHARED g_reg_0bc4             ' DGROUP:0BC4
 COMMON SHARED g_reg_0bc6             ' DGROUP:0BC6
 COMMON SHARED g_reg_0bc8             ' DGROUP:0BC8
 COMMON SHARED g_reg_0bca             ' DGROUP:0BCA
-COMMON SHARED g_dir_selector         ' DGROUP:0BCC
+COMMON SHARED g_cursor_shape         ' DGROUP:0BCC
 COMMON SHARED g_step_variant         ' DGROUP:0BCE
 COMMON SHARED g_reg_0bd0             ' DGROUP:0BD0
 COMMON SHARED g_reg_0bd2             ' DGROUP:0BD2
@@ -75,7 +75,7 @@ COMMON SHARED g_view_center_y        ' DGROUP:0BDC
 COMMON SHARED g_view_target_x        ' DGROUP:0BDE
 COMMON SHARED g_view_target_y        ' DGROUP:0BE0
 COMMON SHARED g_reg_0be2             ' DGROUP:0BE2
-COMMON SHARED g_dialog_gate          ' DGROUP:0BE4
+COMMON SHARED g_monsters_unlocked    ' DGROUP:0BE4
 COMMON SHARED g_view_cell_x          ' DGROUP:0BE6
 COMMON SHARED g_view_cell_y          ' DGROUP:0BE8
 COMMON SHARED g_view_cell_src_x      ' DGROUP:0BEA
@@ -89,13 +89,13 @@ COMMON SHARED g_view_iter_lo         ' DGROUP:0BFA
 COMMON SHARED g_view_iter_hi         ' DGROUP:0BFC
 COMMON SHARED g_view_iter_cnt        ' DGROUP:0BFE
 COMMON SHARED g_win_copy_index       ' DGROUP:0C00
-COMMON SHARED g_win_copy_aux_a       ' DGROUP:0C02
-COMMON SHARED g_win_copy_aux_b       ' DGROUP:0C04
-COMMON SHARED g_batch_cnt_a          ' DGROUP:0C06
-COMMON SHARED g_batch_active         ' DGROUP:0C08
-COMMON SHARED g_batch_cnt_c          ' DGROUP:0C0A
-COMMON SHARED g_batch_cnt_d          ' DGROUP:0C0C
-COMMON SHARED g_view_mode            ' DGROUP:0C0E
+COMMON SHARED g_gm_attack            ' DGROUP:0C02
+COMMON SHARED g_losi_attack          ' DGROUP:0C04
+COMMON SHARED g_hint_counter          ' DGROUP:0C06
+COMMON SHARED g_monsters_active      ' DGROUP:0C08
+COMMON SHARED g_flee_timer           ' DGROUP:0C0A
+COMMON SHARED g_batch_size           ' DGROUP:0C0C
+COMMON SHARED g_map_view_mode        ' DGROUP:0C0E
 COMMON SHARED g_init_cnt_a           ' DGROUP:0C18
 COMMON SHARED g_init_cnt_b           ' DGROUP:0C1A
 COMMON SHARED g_const_401            ' DGROUP:0C1C
@@ -103,31 +103,31 @@ COMMON SHARED g_reg_0c1e             ' DGROUP:0C1E
 COMMON SHARED g_init_flag_a          ' DGROUP:0C20
 COMMON SHARED g_init_flag_b          ' DGROUP:0C22
 COMMON SHARED g_parse_flag           ' DGROUP:0C24
-COMMON SHARED g_model_00             ' DGROUP:0C26 (table of 25 words; index 13 is not saved)
-COMMON SHARED g_model_01             ' DGROUP:0C28
-COMMON SHARED g_model_02             ' DGROUP:0C2A
-COMMON SHARED g_model_03             ' DGROUP:0C2C
-COMMON SHARED g_model_04             ' DGROUP:0C2E
-COMMON SHARED g_model_05             ' DGROUP:0C30
-COMMON SHARED g_model_06             ' DGROUP:0C32
-COMMON SHARED g_model_07             ' DGROUP:0C34
-COMMON SHARED g_model_08             ' DGROUP:0C36
-COMMON SHARED g_model_09             ' DGROUP:0C38
-COMMON SHARED g_model_10             ' DGROUP:0C3A
-COMMON SHARED g_model_11             ' DGROUP:0C3C
-COMMON SHARED g_model_12             ' DGROUP:0C3E
-COMMON SHARED g_model_14             ' DGROUP:0C42
-COMMON SHARED g_model_15             ' DGROUP:0C44
-COMMON SHARED g_model_16             ' DGROUP:0C46
-COMMON SHARED g_model_17             ' DGROUP:0C48
-COMMON SHARED g_model_18             ' DGROUP:0C4A
-COMMON SHARED g_model_19             ' DGROUP:0C4C
-COMMON SHARED g_model_20             ' DGROUP:0C4E
-COMMON SHARED g_model_21             ' DGROUP:0C50
-COMMON SHARED g_model_22             ' DGROUP:0C52
-COMMON SHARED g_model_23             ' DGROUP:0C54
-COMMON SHARED g_model_24             ' DGROUP:0C56
-COMMON SHARED g_anim_frame_idx       ' DGROUP:0C58
+COMMON SHARED g_gm_ac                ' DGROUP:0C26 (table of 25 words; index 13 is not saved)
+COMMON SHARED g_losi_ac              ' DGROUP:0C28
+COMMON SHARED g_cursor_blink         ' DGROUP:0C2A
+COMMON SHARED g_player_dead          ' DGROUP:0C2C
+COMMON SHARED g_gm_str               ' DGROUP:0C2E
+COMMON SHARED g_gm_int               ' DGROUP:0C30
+COMMON SHARED g_gm_hp                ' DGROUP:0C32
+COMMON SHARED g_gm_mana              ' DGROUP:0C34
+COMMON SHARED g_gm_kills             ' DGROUP:0C36
+COMMON SHARED g_gm_face              ' DGROUP:0C38
+COMMON SHARED g_losi_str             ' DGROUP:0C3A
+COMMON SHARED g_losi_int             ' DGROUP:0C3C
+COMMON SHARED g_losi_hp              ' DGROUP:0C3E
+COMMON SHARED g_losi_mana            ' DGROUP:0C42
+COMMON SHARED g_losi_kills           ' DGROUP:0C44
+COMMON SHARED g_losi_face            ' DGROUP:0C46
+COMMON SHARED g_gm_str_lvl           ' DGROUP:0C48
+COMMON SHARED g_gm_int_lvl           ' DGROUP:0C4A
+COMMON SHARED g_gm_mana_max          ' DGROUP:0C4C
+COMMON SHARED g_gm_hp_max            ' DGROUP:0C4E
+COMMON SHARED g_losi_str_lvl         ' DGROUP:0C50
+COMMON SHARED g_losi_int_lvl         ' DGROUP:0C52
+COMMON SHARED g_losi_mana_max        ' DGROUP:0C54
+COMMON SHARED g_losi_hp_max          ' DGROUP:0C56
+COMMON SHARED g_shot_frame           ' DGROUP:0C58
 COMMON SHARED g_dialog_flag_a        ' DGROUP:0C5A
 COMMON SHARED g_dialog_active        ' DGROUP:0C5C
 COMMON SHARED g_dialog_flag_b        ' DGROUP:0C5E
@@ -237,14 +237,14 @@ IF s$ <> "YES" THEN
     SLEEP 5
     END
 END IF
-IF g_batch_active = 1 THEN
+IF g_monsters_active = 1 THEN
     show_hint_line
     PRINT "Not while foes are around!";
     BEEP
     SLEEP 2
     GOTO load_done
 END IF
-IF g_view_mode = 1 THEN
+IF g_map_view_mode = 1 THEN
     show_hint_line
     PRINT "Not whilst at sea!";
     BEEP
@@ -292,7 +292,7 @@ GET #2, 19, g_reg_0bc4
 GET #2, 20, g_reg_0bc6
 GET #2, 21, g_reg_0bc8
 GET #2, 22, g_reg_0bca
-GET #2, 23, g_dir_selector
+GET #2, 23, g_cursor_shape
 GET #2, 24, g_step_variant
 GET #2, 25, g_reg_0bd0
 GET #2, 26, g_reg_0bd2
@@ -304,7 +304,7 @@ GET #2, 31, g_view_center_y
 GET #2, 32, g_view_target_x
 GET #2, 33, g_view_target_y
 GET #2, 34, g_reg_0be2
-GET #2, 35, g_dialog_gate
+GET #2, 35, g_monsters_unlocked
 GET #2, 36, g_view_cell_x
 GET #2, 37, g_view_cell_y
 GET #2, 38, g_view_cell_src_x
@@ -318,13 +318,13 @@ GET #2, 45, g_view_iter_lo
 GET #2, 46, g_view_iter_hi
 GET #2, 47, g_view_iter_cnt
 GET #2, 48, g_win_copy_index
-GET #2, 49, g_win_copy_aux_a
-GET #2, 50, g_win_copy_aux_b
-GET #2, 51, g_batch_cnt_a
-GET #2, 52, g_batch_active
-GET #2, 53, g_batch_cnt_c
-GET #2, 54, g_batch_cnt_d
-GET #2, 55, g_view_mode
+GET #2, 49, g_gm_attack
+GET #2, 50, g_losi_attack
+GET #2, 51, g_hint_counter
+GET #2, 52, g_monsters_active
+GET #2, 53, g_flee_timer
+GET #2, 54, g_batch_size
+GET #2, 55, g_map_view_mode
 GET #2, 56, g_init_cnt_a
 GET #2, 57, g_init_cnt_b
 GET #2, 58, g_const_401
@@ -332,31 +332,31 @@ GET #2, 59, g_reg_0c1e
 GET #2, 60, g_init_flag_a
 GET #2, 61, g_init_flag_b
 GET #2, 62, g_parse_flag
-GET #2, 63, g_model_00
-GET #2, 64, g_model_01
-GET #2, 65, g_model_02
-GET #2, 66, g_model_03
-GET #2, 67, g_model_04
-GET #2, 68, g_model_05
-GET #2, 69, g_model_06
-GET #2, 70, g_model_07
-GET #2, 71, g_model_08
-GET #2, 72, g_model_09
-GET #2, 73, g_model_10
-GET #2, 74, g_model_11
-GET #2, 75, g_model_12
-GET #2, 76, g_model_14
-GET #2, 77, g_model_15
-GET #2, 78, g_model_16
-GET #2, 79, g_model_17
-GET #2, 80, g_model_18
-GET #2, 81, g_model_19
-GET #2, 82, g_model_20
-GET #2, 83, g_model_21
-GET #2, 84, g_model_22
-GET #2, 85, g_model_23
-GET #2, 86, g_model_24
-GET #2, 87, g_anim_frame_idx
+GET #2, 63, g_gm_ac
+GET #2, 64, g_losi_ac
+GET #2, 65, g_cursor_blink
+GET #2, 66, g_player_dead
+GET #2, 67, g_gm_str
+GET #2, 68, g_gm_int
+GET #2, 69, g_gm_hp
+GET #2, 70, g_gm_mana
+GET #2, 71, g_gm_kills
+GET #2, 72, g_gm_face
+GET #2, 73, g_losi_str
+GET #2, 74, g_losi_int
+GET #2, 75, g_losi_hp
+GET #2, 76, g_losi_mana
+GET #2, 77, g_losi_kills
+GET #2, 78, g_losi_face
+GET #2, 79, g_gm_str_lvl
+GET #2, 80, g_gm_int_lvl
+GET #2, 81, g_gm_mana_max
+GET #2, 82, g_gm_hp_max
+GET #2, 83, g_losi_str_lvl
+GET #2, 84, g_losi_int_lvl
+GET #2, 85, g_losi_mana_max
+GET #2, 86, g_losi_hp_max
+GET #2, 87, g_shot_frame
 GET #2, 88, g_dialog_flag_a
 GET #2, 89, g_dialog_active
 GET #2, 90, g_dialog_flag_b
@@ -432,8 +432,8 @@ i = 0
 FOR a = 1 TO 3
     FOR b = 1 TO 3
         i = i + 1
-        GET #2, i, g_items$(b, a)
-        g_items$(b, a) = RTRIM$(g_items$(b, a))
+        GET #2, i, g_gm_equip$(b, a)
+        g_gm_equip$(b, a) = RTRIM$(g_gm_equip$(b, a))
     NEXT b
 NEXT a
 CLOSE #2
@@ -442,8 +442,8 @@ i = 0
 FOR a = 1 TO 3
     FOR b = 1 TO 3
         i = i + 1
-        GET #2, i, g_invarmlo$(b, a)
-        g_invarmlo$(b, a) = RTRIM$(g_invarmlo$(b, a))
+        GET #2, i, g_losi_equip$(b, a)
+        g_losi_equip$(b, a) = RTRIM$(g_losi_equip$(b, a))
     NEXT b
 NEXT a
 CLOSE #2
@@ -483,14 +483,14 @@ END SUB
 ' 1 string local: s$ (bp-0x18), n (bp-0x1a), i (bp-0x1c),
 ' jj (bp-0x1e), b (bp-0x20), a (bp-0x22), k4 (bp-0x24), i2 (bp-0x26).
 SUB save_game
-IF g_batch_active = 1 THEN
+IF g_monsters_active = 1 THEN
     show_hint_line
     PRINT "Not while foes are around!";
     BEEP
     SLEEP 2
     GOTO save_done
 END IF
-IF g_view_mode = 1 THEN
+IF g_map_view_mode = 1 THEN
     show_hint_line
     PRINT "Not whilst at sea!";
     BEEP
@@ -540,7 +540,7 @@ PUT #2, 19, g_reg_0bc4
 PUT #2, 20, g_reg_0bc6
 PUT #2, 21, g_reg_0bc8
 PUT #2, 22, g_reg_0bca
-PUT #2, 23, g_dir_selector
+PUT #2, 23, g_cursor_shape
 PUT #2, 24, g_step_variant
 PUT #2, 25, g_reg_0bd0
 PUT #2, 26, g_reg_0bd2
@@ -552,7 +552,7 @@ PUT #2, 31, g_view_center_y
 PUT #2, 32, g_view_target_x
 PUT #2, 33, g_view_target_y
 PUT #2, 34, g_reg_0be2
-PUT #2, 35, g_dialog_gate
+PUT #2, 35, g_monsters_unlocked
 PUT #2, 36, g_view_cell_x
 PUT #2, 37, g_view_cell_y
 PUT #2, 38, g_view_cell_src_x
@@ -566,13 +566,13 @@ PUT #2, 45, g_view_iter_lo
 PUT #2, 46, g_view_iter_hi
 PUT #2, 47, g_view_iter_cnt
 PUT #2, 48, g_win_copy_index
-PUT #2, 49, g_win_copy_aux_a
-PUT #2, 50, g_win_copy_aux_b
-PUT #2, 51, g_batch_cnt_a
-PUT #2, 52, g_batch_active
-PUT #2, 53, g_batch_cnt_c
-PUT #2, 54, g_batch_cnt_d
-PUT #2, 55, g_view_mode
+PUT #2, 49, g_gm_attack
+PUT #2, 50, g_losi_attack
+PUT #2, 51, g_hint_counter
+PUT #2, 52, g_monsters_active
+PUT #2, 53, g_flee_timer
+PUT #2, 54, g_batch_size
+PUT #2, 55, g_map_view_mode
 PUT #2, 56, g_init_cnt_a
 PUT #2, 57, g_init_cnt_b
 PUT #2, 58, g_const_401
@@ -580,31 +580,31 @@ PUT #2, 59, g_reg_0c1e
 PUT #2, 60, g_init_flag_a
 PUT #2, 61, g_init_flag_b
 PUT #2, 62, g_parse_flag
-PUT #2, 63, g_model_00
-PUT #2, 64, g_model_01
-PUT #2, 65, g_model_02
-PUT #2, 66, g_model_03
-PUT #2, 67, g_model_04
-PUT #2, 68, g_model_05
-PUT #2, 69, g_model_06
-PUT #2, 70, g_model_07
-PUT #2, 71, g_model_08
-PUT #2, 72, g_model_09
-PUT #2, 73, g_model_10
-PUT #2, 74, g_model_11
-PUT #2, 75, g_model_12
-PUT #2, 76, g_model_14
-PUT #2, 77, g_model_15
-PUT #2, 78, g_model_16
-PUT #2, 79, g_model_17
-PUT #2, 80, g_model_18
-PUT #2, 81, g_model_19
-PUT #2, 82, g_model_20
-PUT #2, 83, g_model_21
-PUT #2, 84, g_model_22
-PUT #2, 85, g_model_23
-PUT #2, 86, g_model_24
-PUT #2, 87, g_anim_frame_idx
+PUT #2, 63, g_gm_ac
+PUT #2, 64, g_losi_ac
+PUT #2, 65, g_cursor_blink
+PUT #2, 66, g_player_dead
+PUT #2, 67, g_gm_str
+PUT #2, 68, g_gm_int
+PUT #2, 69, g_gm_hp
+PUT #2, 70, g_gm_mana
+PUT #2, 71, g_gm_kills
+PUT #2, 72, g_gm_face
+PUT #2, 73, g_losi_str
+PUT #2, 74, g_losi_int
+PUT #2, 75, g_losi_hp
+PUT #2, 76, g_losi_mana
+PUT #2, 77, g_losi_kills
+PUT #2, 78, g_losi_face
+PUT #2, 79, g_gm_str_lvl
+PUT #2, 80, g_gm_int_lvl
+PUT #2, 81, g_gm_mana_max
+PUT #2, 82, g_gm_hp_max
+PUT #2, 83, g_losi_str_lvl
+PUT #2, 84, g_losi_int_lvl
+PUT #2, 85, g_losi_mana_max
+PUT #2, 86, g_losi_hp_max
+PUT #2, 87, g_shot_frame
 PUT #2, 88, g_dialog_flag_a
 PUT #2, 89, g_dialog_active
 PUT #2, 90, g_dialog_flag_b
@@ -677,7 +677,7 @@ i = 0
 FOR a = 1 TO 3
     FOR b = 1 TO 3
         i = i + 1
-        PUT #2, i, g_items$(b, a)
+        PUT #2, i, g_gm_equip$(b, a)
     NEXT b
 NEXT a
 CLOSE #2
@@ -686,7 +686,7 @@ i = 0
 FOR a = 1 TO 3
     FOR b = 1 TO 3
         i = i + 1
-        PUT #2, i, g_invarmlo$(b, a)
+        PUT #2, i, g_losi_equip$(b, a)
     NEXT b
 NEXT a
 CLOSE #2

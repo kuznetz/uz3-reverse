@@ -28,8 +28,8 @@ COMMON SHARED g_cell_x()             ' DGROUP:0108 - screen X of cell 11x11
 COMMON SHARED g_cell_y()             ' DGROUP:0136 - screen Y of cell 11x11
 COMMON SHARED g_tilemap()            ' DGROUP:036E - tileset tile table (2D)
 COMMON SHARED g_move_tiles()         ' DGROUP:03D8 - movement frames for 4 directions (2D)
-COMMON SHARED g_cella()              ' DGROUP:05AC - screen X of monster p
-COMMON SHARED g_cellb()              ' DGROUP:05DA - screen Y of monster p
+COMMON SHARED g_mon_x()              ' DGROUP:05AC - screen X of monster p
+COMMON SHARED g_mon_y()              ' DGROUP:05DA - screen Y of monster p
 COMMON SHARED g_mon_hp()             ' DGROUP:0608 - HP of monster p
 COMMON SHARED g_mon_kind()           ' DGROUP:0636 - kind of monster p
 COMMON SHARED g_mon_dmg()            ' DGROUP:0664 - damage of monster p
@@ -38,8 +38,8 @@ COMMON SHARED g_strip_b()            ' DGROUP:06EE - byte strip (256)
 COMMON SHARED g_screen_tiles()       ' DGROUP:09A0 - PUT buffer (2D)
 COMMON SHARED g_cell_scr_x()         ' DGROUP:09CE - screen X of cell (1D)
 COMMON SHARED g_cell_scr_y()         ' DGROUP:09FC - screen Y of cell (1D)
-COMMON SHARED g_items$()             ' DGROUP:0B1A - items (2D, strings)
-COMMON SHARED g_invarmlo$()          ' DGROUP:0B48 - inventory (2D, strings)
+COMMON SHARED g_gm_equip$()          ' DGROUP:0B1A - items (2D, strings)
+COMMON SHARED g_losi_equip$()        ' DGROUP:0B48 - inventory (2D, strings)
 
 ' --- SINGLE ---
 COMMON SHARED g_strike_x!            ' DGROUP:0406 - current X of projectile (SINGLE)
@@ -52,28 +52,28 @@ COMMON SHARED g_crt_src_lo           ' DGROUP:03A0
 COMMON SHARED g_crt_src_lo2          ' DGROUP:03A2
 COMMON SHARED g_window_state         ' DGROUP:0B96
 COMMON SHARED g_tileset              ' DGROUP:0BB4
-COMMON SHARED g_draw_flag            ' DGROUP:0BBE
-COMMON SHARED g_dir_selector         ' DGROUP:0BCC
+COMMON SHARED g_monsters_frozen      ' DGROUP:0BBE
+COMMON SHARED g_cursor_shape         ' DGROUP:0BCC
 COMMON SHARED g_view_center_x        ' DGROUP:0BDA
 COMMON SHARED g_view_center_y        ' DGROUP:0BDC
 COMMON SHARED g_view_cell_src_x      ' DGROUP:0BEA
 COMMON SHARED g_view_cell_src_y      ' DGROUP:0BEC
 COMMON SHARED g_move_step_tile       ' DGROUP:0BF6
 COMMON SHARED g_win_copy_index       ' DGROUP:0C00
-COMMON SHARED g_win_copy_aux_a       ' DGROUP:0C02
-COMMON SHARED g_win_copy_aux_b       ' DGROUP:0C04
-COMMON SHARED g_batch_active         ' DGROUP:0C08
+COMMON SHARED g_gm_attack            ' DGROUP:0C02
+COMMON SHARED g_losi_attack          ' DGROUP:0C04
+COMMON SHARED g_monsters_active      ' DGROUP:0C08
 COMMON SHARED g_const_401            ' DGROUP:0C1C
-COMMON SHARED g_model_07             ' DGROUP:0C34 - "mana" (5 per spell)
-COMMON SHARED g_model_08             ' DGROUP:0C36
-COMMON SHARED g_model_09             ' DGROUP:0C38 - panel state code
-COMMON SHARED g_model_14             ' DGROUP:0C42 - second counter (5 per spell)
-COMMON SHARED g_model_15             ' DGROUP:0C44
-COMMON SHARED g_model_16             ' DGROUP:0C46 - dialog state
-COMMON SHARED g_model_19             ' DGROUP:0C4C - counter limit
-COMMON SHARED g_anim_frame_idx       ' DGROUP:0C58
+COMMON SHARED g_gm_mana              ' DGROUP:0C34 - "mana" (5 per spell)
+COMMON SHARED g_gm_kills             ' DGROUP:0C36
+COMMON SHARED g_gm_face              ' DGROUP:0C38 - panel state code
+COMMON SHARED g_losi_mana            ' DGROUP:0C42 - second counter (5 per spell)
+COMMON SHARED g_losi_kills           ' DGROUP:0C44
+COMMON SHARED g_losi_face            ' DGROUP:0C46 - dialog state
+COMMON SHARED g_gm_mana_max          ' DGROUP:0C4C - counter limit
+COMMON SHARED g_shot_frame           ' DGROUP:0C58
 COMMON SHARED g_write_seg_selector   ' DGROUP:39D5 - segment for es in PEEK/POKE
-COMMON SHARED g_cell_list$           ' DGROUP:0A86 - list of cell codes (string)
+COMMON SHARED g_walk_cells$          ' DGROUP:0A86 - list of cell codes (string)
 
 ' ============================================================ attack_main
 ' Body blGUYATT_attack_main (0x15F19..0x178DB, 6594 B, 1984 instructions).
@@ -82,7 +82,7 @@ SUB attack_main
 PUT (g_cell_scr_x(9), g_cell_scr_y(9)), g_screen_tiles(1, 9), PSET
 SOUND 4000, .5
 IF click_y = 0 THEN update_clock_line
-IF g_batch_active = 0 THEN
+IF g_monsters_active = 0 THEN
     show_hint_line
     PRINT "Nothing to attack!";
     BEEP
@@ -90,8 +90,8 @@ IF g_batch_active = 0 THEN
     PUT (g_cell_scr_x(8), g_cell_scr_y(8)), g_screen_tiles(1, 8), PSET
     GOTO done
 END IF
-g_dir_selector = 10
-s$ = g_items$(1, 2)
+g_cursor_shape = 10
+s$ = g_gm_equip$(1, 2)
 s$ = LEFT$(s$, LEN(s$) - 4)
 t$ = s$
 IF s$ = "BOOMA1" OR s$ = "BOOMA2" OR s$ = "BOOMA3" OR s$ = "STAR1" OR s$ = "STAR2" OR s$ = "STAR3" OR s$ = "SUNFIRE" OR s$ = "LIGHTEN" OR s$ = "TUNING" THEN
@@ -132,8 +132,8 @@ LOOP
 cell_found:
 FOR p = 1 TO 7
     IF g_mon_kind(p) <> 0 THEN
-        xx = g_cella(p) - g_view_center_x + 1
-        yy = g_cellb(p) - g_view_center_y + 1
+        xx = g_mon_x(p) - g_view_center_x + 1
+        yy = g_mon_y(p) - g_view_center_y + 1
         IF xx = x AND yy = y THEN GOTO hit_found
     END IF
 NEXT p
@@ -158,7 +158,7 @@ IF t$ = "STAR1" OR t$ = "STAR2" OR t$ = "STAR3" THEN
     GOSUB refresh_tiles
     GOTO do_damage
 END IF
-IF t$ = "SUNFIRE" AND g_model_07 < 5 THEN
+IF t$ = "SUNFIRE" AND g_gm_mana < 5 THEN
     show_hint_line
     PRINT "Mana too low for wand!";
     BEEP
@@ -167,8 +167,8 @@ IF t$ = "SUNFIRE" AND g_model_07 < 5 THEN
     GOSUB refresh_tiles
     GOTO done
 END IF
-IF t$ = "SUNFIRE" AND g_model_07 >= 5 THEN
-    g_model_07 = g_model_07 - 5
+IF t$ = "SUNFIRE" AND g_gm_mana >= 5 THEN
+    g_gm_mana = g_gm_mana - 5
     FOR q = 1 TO 15
         dmg = INT(RND(1) * 20 + 150)
         LINE (g_cell_x(6) + 8, g_cell_y(6) + 8)-(g_cell_x(xx) + 8, g_cell_y(yy) + 8), dmg
@@ -196,10 +196,10 @@ ELSE
 END IF
 dy! = (py2! - py1!) / ABS(span!)
 dx! = (px2! - px1!) / ABS(span!)
-g_anim_frame_idx = 0
+g_shot_frame = 0
 FOR t! = 0 TO span! STEP 5
-    g_anim_frame_idx = g_anim_frame_idx + 1
-    IF g_anim_frame_idx > 4 THEN g_anim_frame_idx = 1
+    g_shot_frame = g_shot_frame + 1
+    IF g_shot_frame > 4 THEN g_shot_frame = 1
     g_strike_x! = INT(t! * dx!) + px1!
     g_strike_y! = INT(t! * dy!) + py1!
     t0! = t!
@@ -207,7 +207,7 @@ FOR t! = 0 TO span! STEP 5
         FOR gx = 1 TO 11
             m = g_map(gx, gy)
             IF g_strike_x! >= g_cell_x(gx) AND g_strike_x! <= g_cell_x(gx) + 15 AND g_strike_y! >= g_cell_y(gy) AND g_strike_y! <= g_cell_y(gy) + 15 THEN
-                IF INSTR(g_cell_list$, STR$(m) + " ") = 0 THEN
+                IF INSTR(g_walk_cells$, STR$(m) + " ") = 0 THEN
                     IF (m <= 40 OR m >= 49) AND (m <= 50 OR m >= 55) AND (m <= 60 OR m >= 73) AND (m <= 80 OR m >= 93) AND (m <= 400 OR gx <> xx OR gy <> yy) THEN
                         SOUND 200, .5
                         SOUND 50, .5
@@ -242,7 +242,7 @@ FOR ia = 1 TO 2
 NEXT ia
 apply_hp:
 IF t$ = "ICECUBE" OR t$ = "LIGHTEN" OR t$ = "TUNING" OR t$ = "DEATH" THEN GOTO crit_checks
-g_mon_hp(p) = g_mon_hp(p) - INT(RND(1) * g_win_copy_aux_a + 1)
+g_mon_hp(p) = g_mon_hp(p) - INT(RND(1) * g_gm_attack + 1)
 crit_checks:
 IF t$ = "PIKE1" AND g_mon_kind(p) = 7 THEN
     g_mon_hp(p) = g_mon_hp(p) - INT(RND(1) * 50 + 1)
@@ -298,18 +298,18 @@ IF t$ = "LUCERN" AND g_mon_kind(p) = 8 THEN
     COLOR 152
     PRINT "Critical hit!";
 END IF
-IF (t$ = "ICECUBE" OR t$ = "LIGHTEN" OR t$ = "TUNING") AND g_model_07 < 5 THEN
+IF (t$ = "ICECUBE" OR t$ = "LIGHTEN" OR t$ = "TUNING") AND g_gm_mana < 5 THEN
     show_hint_line
     PRINT "Mana too low to use!";
     BEEP
 END IF
-IF t$ = "DEATH" AND g_model_07 < g_model_19 THEN
+IF t$ = "DEATH" AND g_gm_mana < g_gm_mana_max THEN
     show_hint_line
     PRINT "Need full mana for death!";
     BEEP
 END IF
-IF t$ = "DEATH" AND g_model_07 >= g_model_19 THEN
-    g_model_07 = 0
+IF t$ = "DEATH" AND g_gm_mana >= g_gm_mana_max THEN
+    g_gm_mana = 0
     FOR v = 9000 TO 1000 STEP -50
         SOUND v, .2
     NEXT v
@@ -318,17 +318,17 @@ IF t$ = "DEATH" AND g_model_07 >= g_model_19 THEN
     PUT (g_cell_scr_x(8), g_cell_scr_y(8)), g_screen_tiles(1, 8), PSET
     GOTO done
 END IF
-IF t$ = "ICECUBE" AND g_model_07 >= 5 THEN
-    g_model_07 = g_model_07 - 5
+IF t$ = "ICECUBE" AND g_gm_mana >= 5 THEN
+    g_gm_mana = g_gm_mana - 5
     show_hint_line
     FOR v = 9000 TO 1000 STEP -100
         SOUND v, .1
     NEXT v
     PRINT "Monsters froze!";
-    g_draw_flag = 1
+    g_monsters_frozen = 1
 END IF
-IF t$ = "LIGHTEN" AND g_model_07 >= 5 THEN
-    g_model_07 = g_model_07 - 5
+IF t$ = "LIGHTEN" AND g_gm_mana >= 5 THEN
+    g_gm_mana = g_gm_mana - 5
     FOR ib = 1 TO 3
         lx1 = 97
         ly1 = 97
@@ -384,8 +384,8 @@ IF t$ = "LIGHTEN" AND g_model_07 >= 5 THEN
     scan_map_cells
     GOSUB refresh_tiles
 END IF
-IF t$ = "TUNING" AND g_model_07 >= 5 THEN
-    g_model_07 = g_model_07 - 5
+IF t$ = "TUNING" AND g_gm_mana >= 5 THEN
+    g_gm_mana = g_gm_mana - 5
     col2 = 166
     FOR ib = 1 TO 85
         col2 = col2 - 1
@@ -413,8 +413,8 @@ IF t$ = "ICECUBE" OR t$ = "LIGHTEN" OR t$ = "TUNING" OR t$ = "DEATH" OR t$ = "ST
 no_hit:
 IF rng = 2 THEN
     FOR t! = t0! TO 0 STEP -3
-        g_anim_frame_idx = g_anim_frame_idx + 1
-        IF g_anim_frame_idx > 4 THEN g_anim_frame_idx = 1
+        g_shot_frame = g_shot_frame + 1
+        IF g_shot_frame > 4 THEN g_shot_frame = 1
         g_strike_x! = INT(t! * dx!) + px1!
         g_strike_y! = INT(t! * dy!) + py1!
         build_sprite_frames
@@ -456,30 +456,30 @@ RETURN
 
 ' ================= monster killed =================
 monster_dead:
-g_model_08 = g_model_08 + 1
-IF g_model_08 > 32000 THEN g_model_08 = 32000
-xx& = g_cella(p)
-yy& = g_cellb(p)
+g_gm_kills = g_gm_kills + 1
+IF g_gm_kills > 32000 THEN g_gm_kills = 32000
+xx& = g_mon_x(p)
+yy& = g_mon_y(p)
 p& = xx& + (yy& - 1) * 1024
 GET #5, p&, w
 PUT #1, p&, w
-IF g_cella(p) > g_view_center_x - 1 AND g_cella(p) < g_view_center_x + 11 AND g_cellb(p) > g_view_center_y - 1 AND g_cellb(p) < g_view_center_y + 11 THEN
+IF g_mon_x(p) > g_view_center_x - 1 AND g_mon_x(p) < g_view_center_x + 11 AND g_mon_y(p) > g_view_center_y - 1 AND g_mon_y(p) < g_view_center_y + 11 THEN
     g_map(xx, yy) = w
     PUT (g_cell_x(xx), g_cell_y(yy)), g_tile(1, w), PSET
 END IF
 g_mon_kind(p) = 0
-g_cella(p) = 0
-g_cellb(p) = 0
+g_mon_x(p) = 0
+g_mon_y(p) = 0
 g_mon_hp(p) = 0
 n = 0
 FOR ja = 1 TO 7
     IF g_mon_kind(ja) <> 0 THEN n = n + 1
 NEXT ja
 IF n = 0 THEN
-    g_batch_active = 0
+    g_monsters_active = 0
     FOR ic = 1 TO 7
-        g_cella(ic) = 0
-        g_cellb(ic) = 0
+        g_mon_x(ic) = 0
+        g_mon_y(ic) = 0
         g_mon_hp(ic) = 0
         g_mon_kind(ic) = 0
         g_mon_dmg(ic) = 0
@@ -487,20 +487,20 @@ IF n = 0 THEN
     show_hint_line
     COLOR 19
     PRINT "We got them!";
-    g_draw_flag = 0
+    g_monsters_frozen = 0
     SOUND 2000, .5
     SLEEP 2
     show_hint_line
 ELSE
     GOTO done
 END IF
-IF g_model_09 = 8 THEN
-    g_model_09 = 1
+IF g_gm_face = 8 THEN
+    g_gm_face = 1
     CLOSE #2
     shift_text_block_fwd
 END IF
-IF g_model_16 = 8 THEN
-    g_model_16 = 1
+IF g_losi_face = 8 THEN
+    g_losi_face = 1
     CLOSE #2
     shift_text_block_back
 END IF
@@ -557,8 +557,8 @@ FOR n = 1 TO 5
     END IF
     FOR p = 1 TO 7
         IF g_mon_kind(p) <> 0 THEN
-            x = g_cella(p) - g_view_center_x + 1
-            y = g_cellb(p) - g_view_center_y + 1
+            x = g_mon_x(p) - g_view_center_x + 1
+            y = g_mon_y(p) - g_view_center_y + 1
             IF x = tx AND y = ty THEN GOTO melee_found
         END IF
     NEXT p
@@ -614,9 +614,9 @@ FOR i = 1 TO 2
 NEXT i
 PUT (g_cell_x(x), g_cell_y(y)), g_tile(1, g_map(x, y)), PSET
 show_hint_line
-w$ = g_invarmlo$(1, 2)
+w$ = g_losi_equip$(1, 2)
 w$ = LEFT$(w$, LEN(w$) - 4)
-g_mon_hp(p) = g_mon_hp(p) - INT(RND(1) * g_win_copy_aux_b + 1)
+g_mon_hp(p) = g_mon_hp(p) - INT(RND(1) * g_losi_attack + 1)
 IF w$ = "PIKE1" AND g_mon_kind(p) = 7 THEN
     g_mon_hp(p) = g_mon_hp(p) - INT(RND(1) * 99 + 1)
     show_hint_line
@@ -671,48 +671,48 @@ IF w$ = "LUCERN" AND g_mon_kind(p) = 8 THEN
     COLOR 152
     PRINT "Critical hit!";
 END IF
-IF w$ = "ICECUBE" AND g_model_14 < 5 THEN
+IF w$ = "ICECUBE" AND g_losi_mana < 5 THEN
     show_hint_line
     SOUND 100, 1
     PRINT "Mana too low to freeze!";
 END IF
-IF w$ = "ICECUBE" AND g_model_14 >= 5 THEN
-    g_model_14 = g_model_14 - 5
+IF w$ = "ICECUBE" AND g_losi_mana >= 5 THEN
+    g_losi_mana = g_losi_mana - 5
     show_hint_line
     FOR vr = 9000 TO 1000 STEP -100
         SOUND vr, .1
     NEXT vr
     PRINT "Monsters froze!";
-    g_draw_flag = 1
+    g_monsters_frozen = 1
 END IF
 IF g_mon_hp(p) <= 0 THEN GOTO killed
 GOTO done2
 
 killed:
-g_model_15 = g_model_15 + 3
-IF g_model_15 > 32000 THEN g_model_15 = 32000
-xx& = g_cella(p)
-yy& = g_cellb(p)
+g_losi_kills = g_losi_kills + 3
+IF g_losi_kills > 32000 THEN g_losi_kills = 32000
+xx& = g_mon_x(p)
+yy& = g_mon_y(p)
 p& = xx& + (yy& - 1) * 1024
 GET #5, p&, w
 PUT #1, p&, w
-IF g_cella(p) > g_view_center_x - 1 AND g_cella(p) < g_view_center_x + 11 AND g_cellb(p) > g_view_center_y - 1 AND g_cellb(p) < g_view_center_y + 11 THEN
+IF g_mon_x(p) > g_view_center_x - 1 AND g_mon_x(p) < g_view_center_x + 11 AND g_mon_y(p) > g_view_center_y - 1 AND g_mon_y(p) < g_view_center_y + 11 THEN
     g_map(x, y) = w
     PUT (g_cell_x(x), g_cell_y(y)), g_tile(1, w), PSET
 END IF
 g_mon_kind(p) = 0
-g_cella(p) = 0
-g_cellb(p) = 0
+g_mon_x(p) = 0
+g_mon_y(p) = 0
 g_mon_hp(p) = 0
 k = 0
 FOR j = 1 TO 7
     IF g_mon_kind(j) <> 0 THEN k = k + 1
 NEXT j
 IF k = 0 THEN
-    g_batch_active = 0
+    g_monsters_active = 0
     FOR cr = 1 TO 7
-        g_cella(cr) = 0
-        g_cellb(cr) = 0
+        g_mon_x(cr) = 0
+        g_mon_y(cr) = 0
         g_mon_hp(cr) = 0
         g_mon_kind(cr) = 0
         g_mon_dmg(cr) = 0
@@ -720,20 +720,20 @@ IF k = 0 THEN
     show_hint_line
     COLOR 200
     PRINT "We got them!";
-    g_draw_flag = 0
+    g_monsters_frozen = 0
     SOUND 2000, .5
     SLEEP 2
     show_hint_line
 ELSE
     GOTO done2
 END IF
-IF g_model_09 = 8 THEN
-    g_model_09 = 1
+IF g_gm_face = 8 THEN
+    g_gm_face = 1
     CLOSE #2
     shift_text_block_fwd
 END IF
-IF g_model_16 = 8 THEN
-    g_model_16 = 1
+IF g_losi_face = 8 THEN
+    g_losi_face = 1
     CLOSE #2
     shift_text_block_back
 END IF

@@ -28,7 +28,7 @@ DIM SHARED g_cell_y(7)               ' DGROUP:0136 - cell Y of window
 DIM SHARED g_map(7, 7)               ' DGROUP:007E - cell map
 DIM SHARED g_tile(1, 7)              ' DGROUP:0050 - tile
 DIM SHARED g_tilemap(700, 7)         ' DGROUP:036E - tileset tile table
-DIM SHARED g_items$(1, 7)            ' DGROUP:0B1A - player items (strings)
+DIM SHARED g_gm_equip$(1, 7)         ' DGROUP:0B1A - player items (strings)
 DIM SHARED g_buf_a$(1, 7)            ' DGROUP:0ABE - receiver (take item)
 DIM SHARED g_buf_b$(1, 7)            ' DGROUP:0944 - receiver (slot)
 DIM SHARED g_pal_buf(767)            ' DGROUP:0A58 - palette (3*256)
@@ -38,7 +38,7 @@ DIM SHARED g_dlg_resp$               ' DGROUP:0192 - dialog answer ("Y"/"N")
 DIM SHARED g_item_name$              ' DGROUP:0196 - item name ("GREY.ITM")
 DIM SHARED g_ui_a                    ' DGROUP:019A - receiver index (off)
 DIM SHARED g_ui_b                    ' DGROUP:019C - receiver index (seg)
-DIM SHARED g_cell_list$              ' DGROUP:0A86 - list of cell codes
+DIM SHARED g_walk_cells$             ' DGROUP:0A86 - list of cell codes
 
 ' --- scalars ---
 DIM SHARED g_crt_bound_lo            ' DGROUP:039C
@@ -57,7 +57,7 @@ DIM SHARED g_map_h                   ' DGROUP:0BA2
 DIM SHARED g_step_a                  ' DGROUP:0BA8
 DIM SHARED g_step_b                  ' DGROUP:0BAA
 DIM SHARED g_tileset                 ' DGROUP:0BB4
-DIM SHARED g_dir_selector            ' DGROUP:0BCC
+DIM SHARED g_cursor_shape            ' DGROUP:0BCC
 DIM SHARED g_view_center_x           ' DGROUP:0BDA
 DIM SHARED g_view_center_y           ' DGROUP:0BDC
 DIM SHARED g_view_target_x           ' DGROUP:0BDE
@@ -67,8 +67,8 @@ DIM SHARED g_view_cell_y             ' DGROUP:0BE8
 DIM SHARED g_view_cell_src_x         ' DGROUP:0BEA
 DIM SHARED g_view_cell_src_y         ' DGROUP:0BEC
 DIM SHARED g_action_flag             ' DGROUP:0BF8
-DIM SHARED g_batch_active            ' DGROUP:0C08
-DIM SHARED g_view_mode               ' DGROUP:0C0E
+DIM SHARED g_monsters_active         ' DGROUP:0C08
+DIM SHARED g_map_view_mode           ' DGROUP:0C0E
 DIM SHARED g_parse_flag              ' DGROUP:0C24
 DIM SHARED g_dialog_flag_a           ' DGROUP:0C5A
 DIM SHARED g_dialog_active           ' DGROUP:0C5C
@@ -88,7 +88,7 @@ PUT (g_cell_scr_x(4), g_cell_scr_y(4)), g_screen_tiles(1, 4), PSET
 SOUND 3000, .5
 update_clock_line
 k = 0
-g_dir_selector = 10
+g_cursor_shape = 10
 
 ' === 0x1D037: wait for text block (DO ... LOOP exiting on v2 <> 0) ===
 DO
@@ -122,7 +122,7 @@ GOTO map_done
 ' === 0x1D147: cell found ===
 found_cell:
 IF i = 6 AND j = 6 THEN
-    IF g_view_mode <> 1 THEN GOTO bleep_only
+    IF g_map_view_mode <> 1 THEN GOTO bleep_only
 END IF
 IF i = g_view_cell_src_x AND j = g_view_cell_src_y THEN GOTO bleep_only
 t = g_map(i, j)
@@ -192,11 +192,11 @@ ELSE
     ' === 0x1D2FF: other cells ===
     a& = i + g_view_center_x - 1
     b& = j + g_view_center_y - 1
-    IF (g_items$(1, 2) = "GOBLET.ITM") AND (t = &H29) AND (a& = &H260) AND (b& = &H19A) THEN
+    IF (g_gm_equip$(1, 2) = "GOBLET.ITM") AND (t = &H29) AND (a& = &H260) AND (b& = &H19A) THEN
         CLS
         SHELL "JJ15D"
     END IF
-    IF t = 9 AND g_view_mode = 0 AND g_window_state = 9 THEN
+    IF t = 9 AND g_map_view_mode = 0 AND g_window_state = 9 THEN
         show_hint_line
         PRINT "Losi might fall! Exit other raft!";
         BEEP
@@ -204,9 +204,9 @@ ELSE
         GOTO map_done
     END IF
     ' === 0x1D3E2: cell 9 (view "map") ===
-    IF t = 9 AND g_view_mode = 0 THEN
-        g_view_mode = 1
-        IF g_batch_active = 1 THEN draw_cells_batch
+    IF t = 9 AND g_map_view_mode = 0 THEN
+        g_map_view_mode = 1
+        IF g_monsters_active = 1 THEN draw_cells_batch
         g_view_cell_base& = g_view_cell_x
         g_view_row_base& = g_view_cell_y
         g_view_stride& = g_view_cell_base& + (g_view_row_base& - 1) * 1024
@@ -243,11 +243,11 @@ ELSE
 END IF
 
 ' === 0x1D6D5: cell 9 in map view mode, center (6, 6) ===
-IF t = 9 AND g_view_mode = 1 AND i = 6 AND j = 6 THEN
+IF t = 9 AND g_map_view_mode = 1 AND i = 6 AND j = 6 THEN
     FOR jj = 5 TO 7
         FOR ii = 5 TO 7
             t2 = g_map(ii, jj)
-            IF INSTR(g_cell_list$, STR$(t2) + " ") THEN
+            IF INSTR(g_walk_cells$, STR$(t2) + " ") THEN
                 IF t2 = 9 THEN GOTO next_cell
             g_view_cell_src_x = ii
             g_view_cell_src_y = jj
@@ -271,7 +271,7 @@ IF t = 9 AND g_view_mode = 1 AND i = 6 AND j = 6 THEN
             NEXT y2
             PUT (g_cell_scr_x(3), g_cell_scr_y(3)), g_screen_tiles(1, 3), PSET
             update_clock_line
-            g_view_mode = 0
+            g_map_view_mode = 0
             GOTO map_done
             END IF
 next_cell:
@@ -308,7 +308,7 @@ IF t = &H38 OR t = &H5D OR t = &H64 THEN
 END IF
 
 ' === 0x1DA79: shovel ===
-IF t = &H3C AND g_items$(1, 2) = "SHOVEL.ITM" THEN
+IF t = &H3C AND g_gm_equip$(1, 2) = "SHOVEL.ITM" THEN
     h = &H153
     GOSUB refresh_view
     SOUND 3000, .5
@@ -443,8 +443,8 @@ END IF
 
 ' === 0x1DFE8: douse/wet (t = &H100..&H102) ===
 IF t = &H100 OR t = &H101 OR t = &H102 THEN
-    IF g_items$(1, 2) = "BUCKW.ITM" THEN
-        g_items$(1, 2) = "BUCKE.ITM"
+    IF g_gm_equip$(1, 2) = "BUCKW.ITM" THEN
+        g_gm_equip$(1, 2) = "BUCKE.ITM"
         h = INT(RND(1) * 5 + 1)
         GOSUB refresh_view
         show_hint_line
@@ -455,7 +455,7 @@ IF t = &H100 OR t = &H101 OR t = &H102 THEN
 END IF
 
 ' === 0x1E078: flare outdoors (t = 1..5) ===
-IF t > 0 AND t < 6 AND g_items$(1, 2) = "FLARE.ITM" AND g_view_target_y < &H300 THEN
+IF t > 0 AND t < 6 AND g_gm_equip$(1, 2) = "FLARE.ITM" AND g_view_target_y < &H300 THEN
     show_hint_line
     PRINT "Flares work only indoors!";
     BEEP
@@ -465,8 +465,8 @@ IF t > 0 AND t < 6 AND g_items$(1, 2) = "FLARE.ITM" AND g_view_target_y < &H300 
 END IF
 
 ' === 0x1E104: flare underground (t = 1..5) ===
-IF t > 0 AND t < 6 AND g_items$(1, 2) = "FLARE.ITM" AND g_view_target_y >= &H300 THEN
-    g_buf_b$(1, 2) = g_items$(1, 2)
+IF t > 0 AND t < 6 AND g_gm_equip$(1, 2) = "FLARE.ITM" AND g_view_target_y >= &H300 THEN
+    g_buf_b$(1, 2) = g_gm_equip$(1, 2)
     h = &H100
     GOSUB refresh_view
     show_hint_line
@@ -476,8 +476,8 @@ IF t > 0 AND t < 6 AND g_items$(1, 2) = "FLARE.ITM" AND g_view_target_y >= &H300
 END IF
 
 ' === 0x1E186: bucket with water (t = &H108) ===
-IF t = &H108 AND g_items$(1, 2) = "BUCKW.ITM" THEN
-    g_items$(1, 2) = "BUCKE.ITM"
+IF t = &H108 AND g_gm_equip$(1, 2) = "BUCKW.ITM" THEN
+    g_gm_equip$(1, 2) = "BUCKE.ITM"
     h = INT(RND(1) * 2 + 1)
     IF h = 1 THEN
         h = &H11C
@@ -559,7 +559,7 @@ IF g_view_base& = &H15A AND g_view_base2& = &H3BB THEN fl2 = 1
 IF g_view_base& = &H5E AND g_view_base2& = &H2A2 THEN fl2 = 1
 
 ' === 0x1E63F: dig with shovel ===
-IF g_items$(1, 2) = "SHOVEL.ITM" AND (t = 1 OR t = 2 OR t = 3 OR t = 4 OR t = 5 OR t = &H153) THEN
+IF g_gm_equip$(1, 2) = "SHOVEL.ITM" AND (t = 1 OR t = 2 OR t = 3 OR t = 4 OR t = 5 OR t = &H153) THEN
     IF fl2 = 1 THEN
         show_hint_line
         COLOR 19
@@ -579,8 +579,8 @@ IF g_items$(1, 2) = "SHOVEL.ITM" AND (t = 1 OR t = 2 OR t = 3 OR t = 4 OR t = 5 
 END IF
 
 ' === 0x1E71A: wet the bucket (t = 1..5, &H153) ===
-IF g_items$(1, 2) = "BUCKW.ITM" AND (t = 1 OR t = 2 OR t = 3 OR t = 4 OR t = 5 OR t = &H153) THEN
-    g_items$(1, 2) = "BUCKE.ITM"
+IF g_gm_equip$(1, 2) = "BUCKW.ITM" AND (t = 1 OR t = 2 OR t = 3 OR t = 4 OR t = 5 OR t = &H153) THEN
+    g_gm_equip$(1, 2) = "BUCKE.ITM"
     h = &H10F
     show_hint_line
     COLOR 19
@@ -593,8 +593,8 @@ IF g_items$(1, 2) = "BUCKW.ITM" AND (t = 1 OR t = 2 OR t = 3 OR t = 4 OR t = 5 O
 END IF
 
 ' === 0x1E7AD: wet the bucket in water (t = 11..20) ===
-IF g_items$(1, 2) = "BUCKW.ITM" AND t < 21 AND t > 10 THEN
-    g_items$(1, 2) = "BUCKE.ITM"
+IF g_gm_equip$(1, 2) = "BUCKW.ITM" AND t < 21 AND t > 10 THEN
+    g_gm_equip$(1, 2) = "BUCKE.ITM"
     h = &H10F
     show_hint_line
     COLOR 19
@@ -648,7 +648,7 @@ g_view_base& = i + g_view_center_x - 1
 g_view_base2& = j + g_view_center_y - 1
 IF g_view_base& = &H364 AND g_view_base2& = &H179 THEN fl2 = 2
 IF g_view_base& = &H8C AND g_view_base2& = &H64 THEN fl2 = 2
-IF g_items$(1, 2) = "PICK.ITM" AND t = &H163 AND fl2 = 1 THEN
+IF g_gm_equip$(1, 2) = "PICK.ITM" AND t = &H163 AND fl2 = 1 THEN
     h = &H161
     GOSUB refresh_view
     show_hint_line
@@ -658,7 +658,7 @@ IF g_items$(1, 2) = "PICK.ITM" AND t = &H163 AND fl2 = 1 THEN
     update_clock_line
     GOTO map_done
 END IF
-IF g_items$(1, 2) = "PICK.ITM" AND t = &H184 AND fl2 = 2 THEN
+IF g_gm_equip$(1, 2) = "PICK.ITM" AND t = &H184 AND fl2 = 2 THEN
     h = &H182
     GOSUB refresh_view
     show_hint_line
@@ -668,7 +668,7 @@ IF g_items$(1, 2) = "PICK.ITM" AND t = &H184 AND fl2 = 2 THEN
     update_clock_line
     GOTO map_done
 END IF
-IF g_items$(1, 2) = "PICK.ITM" THEN
+IF g_gm_equip$(1, 2) = "PICK.ITM" THEN
     show_hint_line
     PRINT "Nothing loose to chop!";
     BEEP
@@ -678,7 +678,7 @@ IF g_items$(1, 2) = "PICK.ITM" THEN
 END IF
 
 ' === 0x1EAF2: locked lock (&H13A) ===
-IF g_items$(1, 2) <> "LOCKPICK.ITM" AND t = &H13A THEN
+IF g_gm_equip$(1, 2) <> "LOCKPICK.ITM" AND t = &H13A THEN
     show_hint_line
     PRINT "Locked!";
     SOUND 700, 1
@@ -686,14 +686,14 @@ IF g_items$(1, 2) <> "LOCKPICK.ITM" AND t = &H13A THEN
     PUT (g_cell_scr_x(3), g_cell_scr_y(3)), g_screen_tiles(1, 3), PSET
     GOTO map_done
 END IF
-IF g_items$(1, 2) = "LOCKPICK.ITM" AND t = &H13A THEN
+IF g_gm_equip$(1, 2) = "LOCKPICK.ITM" AND t = &H13A THEN
     IF INT(RND(1) * 9 + 1) = 1 THEN
         SOUND 1000, 1
         SOUND 500, 1
         SOUND 200, 1
         SOUND 47, 1
         show_hint_line
-        g_buf_b$(1, 2) = g_items$(1, 2)
+        g_buf_b$(1, 2) = g_gm_equip$(1, 2)
         PRINT "Pick broke!";
         update_clock_line
         PUT (g_cell_scr_x(3), g_cell_scr_y(3)), g_screen_tiles(1, 3), PSET
@@ -719,7 +719,7 @@ END IF
 ' === 0x1ED37: artifact ARTIFA1.ITM on cell 10 ===
 g_view_base& = i + g_view_center_x - 1
 g_view_base2& = j + g_view_center_y - 1
-IF t = 10 AND g_items$(1, 2) = "ARTIFA1.ITM" THEN
+IF t = 10 AND g_gm_equip$(1, 2) = "ARTIFA1.ITM" THEN
     IF (g_view_base& = &H1A6 AND g_view_base2& = &H362) _
         OR (g_view_base& = &H1A5 AND g_view_base2& = &H363) _
         OR (g_view_base& = &H1A6 AND g_view_base2& = &H363) _
@@ -727,7 +727,7 @@ IF t = 10 AND g_items$(1, 2) = "ARTIFA1.ITM" THEN
         OR (g_view_base& = &H1A6 AND g_view_base2& = &H364) THEN
         h = &H100
         GOSUB refresh_view
-        g_buf_b$(1, 2) = g_items$(1, 2)
+        g_buf_b$(1, 2) = g_gm_equip$(1, 2)
         g_far_cnt = g_far_cnt + 1
         FOR k5 = 100 TO 3000 STEP 80
             SOUND k5, 1
@@ -749,12 +749,12 @@ END IF
 RESTORE 70
 FOR k6 = 1 TO 32
     READ rd%
-    IF t = rd% AND g_items$(1, 2) = "BUCKE.ITM" THEN GOTO got_bucket
+    IF t = rd% AND g_gm_equip$(1, 2) = "BUCKE.ITM" THEN GOTO got_bucket
 NEXT k6
 GOTO try_fpole
 
 got_bucket:
-g_items$(1, 2) = "BUCKW.ITM"
+g_gm_equip$(1, 2) = "BUCKW.ITM"
 show_hint_line
 PRINT "Bucket now filled!";
 SOUND 3000, .5
@@ -767,7 +767,7 @@ try_fpole:
 RESTORE 70
 FOR k6 = 1 TO 32
     READ rd%
-    IF t = rd% AND g_items$(1, 2) = "FPOLE.ITM" THEN GOTO got_fish
+    IF t = rd% AND g_gm_equip$(1, 2) = "FPOLE.ITM" THEN GOTO got_fish
 NEXT k6
 GOTO bleep_only
 

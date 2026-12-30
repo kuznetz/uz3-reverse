@@ -27,8 +27,8 @@ COMMON SHARED g_cell_scr_x()         ' DGROUP:09CE - screen X of cell (1D)
 COMMON SHARED g_cell_scr_y()         ' DGROUP:09FC - screen Y of cell (1D)
 COMMON SHARED g_pal_buf()            ' DGROUP:0A58 - palette buffer (1D, 770)
 COMMON SHARED g_buf_a$()             ' DGROUP:0ABE - inventory INVGM (2D, strings)
-COMMON SHARED g_items$()             ' DGROUP:0B1A - inventory INVARMGM (2D, strings)
-COMMON SHARED g_invarmlo$()          ' DGROUP:0B48 - inventory INVARMLO (2D, strings)
+COMMON SHARED g_gm_equip$()          ' DGROUP:0B1A - inventory INVARMGM (2D, strings)
+COMMON SHARED g_losi_equip$()        ' DGROUP:0B48 - inventory INVARMLO (2D, strings)
 
 ' --- DGROUP strings ---
 COMMON SHARED g_dlg_resp$            ' DGROUP:0192 - answer "Y"/"N" (choice dialog)
@@ -46,34 +46,34 @@ COMMON SHARED g_view_base2&          ' DGROUP:0B82 - LONG
 COMMON SHARED g_view_stride&         ' DGROUP:0B8E - LONG
 COMMON SHARED g_step_a               ' DGROUP:0BA8
 COMMON SHARED g_step_b               ' DGROUP:0BAA
-COMMON SHARED g_dir_selector         ' DGROUP:0BCC
+COMMON SHARED g_cursor_shape         ' DGROUP:0BCC
 COMMON SHARED g_view_center_x        ' DGROUP:0BDA
 COMMON SHARED g_view_center_y        ' DGROUP:0BDC
-COMMON SHARED g_dialog_gate          ' DGROUP:0BE4
-COMMON SHARED g_win_copy_aux_a       ' DGROUP:0C02
-COMMON SHARED g_win_copy_aux_b       ' DGROUP:0C04
-COMMON SHARED g_batch_active         ' DGROUP:0C08
-COMMON SHARED g_view_mode            ' DGROUP:0C0E
-COMMON SHARED g_model_04             ' DGROUP:0C2E
-COMMON SHARED g_model_05             ' DGROUP:0C30
-COMMON SHARED g_model_06             ' DGROUP:0C32
-COMMON SHARED g_model_07             ' DGROUP:0C34
-COMMON SHARED g_model_08             ' DGROUP:0C36
-COMMON SHARED g_model_09             ' DGROUP:0C38
-COMMON SHARED g_model_10             ' DGROUP:0C3A
-COMMON SHARED g_model_11             ' DGROUP:0C3C
-COMMON SHARED g_model_12             ' DGROUP:0C3E
-COMMON SHARED g_model_14             ' DGROUP:0C42
-COMMON SHARED g_model_15             ' DGROUP:0C44
-COMMON SHARED g_model_16             ' DGROUP:0C46
-COMMON SHARED g_model_17             ' DGROUP:0C48
-COMMON SHARED g_model_18             ' DGROUP:0C4A
-COMMON SHARED g_model_19             ' DGROUP:0C4C
-COMMON SHARED g_model_20             ' DGROUP:0C4E
-COMMON SHARED g_model_21             ' DGROUP:0C50
-COMMON SHARED g_model_22             ' DGROUP:0C52
-COMMON SHARED g_model_23             ' DGROUP:0C54
-COMMON SHARED g_model_24             ' DGROUP:0C56
+COMMON SHARED g_monsters_unlocked    ' DGROUP:0BE4
+COMMON SHARED g_gm_attack            ' DGROUP:0C02
+COMMON SHARED g_losi_attack          ' DGROUP:0C04
+COMMON SHARED g_monsters_active      ' DGROUP:0C08
+COMMON SHARED g_map_view_mode        ' DGROUP:0C0E
+COMMON SHARED g_gm_str               ' DGROUP:0C2E
+COMMON SHARED g_gm_int               ' DGROUP:0C30
+COMMON SHARED g_gm_hp                ' DGROUP:0C32
+COMMON SHARED g_gm_mana              ' DGROUP:0C34
+COMMON SHARED g_gm_kills             ' DGROUP:0C36
+COMMON SHARED g_gm_face              ' DGROUP:0C38
+COMMON SHARED g_losi_str             ' DGROUP:0C3A
+COMMON SHARED g_losi_int             ' DGROUP:0C3C
+COMMON SHARED g_losi_hp              ' DGROUP:0C3E
+COMMON SHARED g_losi_mana            ' DGROUP:0C42
+COMMON SHARED g_losi_kills           ' DGROUP:0C44
+COMMON SHARED g_losi_face            ' DGROUP:0C46
+COMMON SHARED g_gm_str_lvl           ' DGROUP:0C48
+COMMON SHARED g_gm_int_lvl           ' DGROUP:0C4A
+COMMON SHARED g_gm_mana_max          ' DGROUP:0C4C
+COMMON SHARED g_gm_hp_max            ' DGROUP:0C4E
+COMMON SHARED g_losi_str_lvl         ' DGROUP:0C50
+COMMON SHARED g_losi_int_lvl         ' DGROUP:0C52
+COMMON SHARED g_losi_mana_max        ' DGROUP:0C54
+COMMON SHARED g_losi_hp_max          ' DGROUP:0C56
 COMMON SHARED g_dialog_flag_a        ' DGROUP:0C5A
 COMMON SHARED g_dialog_active        ' DGROUP:0C5C
 COMMON SHARED g_timeout!             ' DGROUP:0C64 - SINGLE
@@ -187,15 +187,15 @@ FOR n = 1 TO 44
 NEXT n
 
 ' === 0x18CE1: state checks ===
-IF g_dialog_active = 1 AND (g_model_16 = 1 OR g_model_16 = 7) THEN GOTO talk_begin
-IF g_dialog_active = 1 AND g_model_16 <> 1 THEN g_dialog_active = 0: GOTO done
-IF g_dialog_active = 1 AND g_batch_active = 1 THEN g_dialog_active = 0: GOTO done
-IF g_batch_active = 1 THEN
+IF g_dialog_active = 1 AND (g_losi_face = 1 OR g_losi_face = 7) THEN GOTO talk_begin
+IF g_dialog_active = 1 AND g_losi_face <> 1 THEN g_dialog_active = 0: GOTO done
+IF g_dialog_active = 1 AND g_monsters_active = 1 THEN g_dialog_active = 0: GOTO done
+IF g_monsters_active = 1 THEN
     show_hint_line
     PRINT "Foes are near!";
     GOTO done
 END IF
-IF g_view_mode = 1 THEN
+IF g_map_view_mode = 1 THEN
     show_hint_line
     PRINT "Exit thy raft first!";
     GOTO done
@@ -206,7 +206,7 @@ SOUND 3000, .3
 PUT (g_cell_scr_x(7), g_cell_scr_y(7)), g_screen_tiles(1, 7), PSET
 update_clock_line
 zflag = 0
-g_dir_selector = 10
+g_cursor_shape = 10
 wait_loop:
 text_block_mode3 g_crt_src_lo, g_crt_src_lo2, click_x, click_y
 g_crt_bound_lo2 = g_crt_src_lo2 + 8
@@ -225,7 +225,7 @@ PUT (g_cell_scr_x(6), g_cell_scr_y(6)), g_screen_tiles(1, 6), PSET
 GOTO done
 cell_found:
 m = g_map(x, y)
-IF m = 401 AND g_batch_active = 1 THEN
+IF m = 401 AND g_monsters_active = 1 THEN
     show_hint_line
     COLOR 200
     PRINT "No time to chat, foes are near!";
@@ -233,7 +233,7 @@ IF m = 401 AND g_batch_active = 1 THEN
     PUT (g_cell_scr_x(6), g_cell_scr_y(6)), g_screen_tiles(1, 6), PSET
     GOTO done
 END IF
-IF m = 401 AND g_model_16 <> 1 THEN
+IF m = 401 AND g_losi_face <> 1 THEN
     show_hint_line
     PRINT "Losi is in no condition to chat!";
     BEEP
@@ -290,8 +290,8 @@ person_fail:
 END IF
 person_found:
 sel = 0
-IF g_dialog_gate = 0 AND t$ = "PER12" THEN g_dialog_gate = 1: GOTO name_ready
-IF g_dialog_gate = 1 AND t$ = "PER12" THEN t$ = "PER13": GOTO name_ready
+IF g_monsters_unlocked = 0 AND t$ = "PER12" THEN g_monsters_unlocked = 1: GOTO name_ready
+IF g_monsters_unlocked = 1 AND t$ = "PER12" THEN t$ = "PER13": GOTO name_ready
 IF t$ = "PER50" AND g_dialog_flag_a = 1 THEN
     sel = 1
     t$ = "PER50"
@@ -338,7 +338,7 @@ rec = 1
 GOSUB draw_option_rows
 CLOSE #2
 OPEN t$ FOR RANDOM AS #2 LEN = 242
-IF t$ = "PER21.TLK" AND g_items$(3, 1) = "ARMOR5.ITM" AND g_invarmlo$(3, 1) = "ARMOR5.ITM" THEN
+IF t$ = "PER21.TLK" AND g_gm_equip$(3, 1) = "ARMOR5.ITM" AND g_losi_equip$(3, 1) = "ARMOR5.ITM" THEN
     w$ = "INZORDAN"
     g_view_base& = 350
     g_view_base2& = 570
@@ -350,7 +350,7 @@ IF t$ = "PER21.TLK" AND g_items$(3, 1) = "ARMOR5.ITM" AND g_invarmlo$(3, 1) = "A
     g_map(ga, gb) = v
     GOTO word_ready
 END IF
-IF t$ = "PER49.TLK" AND g_items$(2, 1) = "HELM6.ITM" AND g_items$(3, 1) = "ARMOR6.ITM" AND g_items$(3, 2) = "SHEILD6.ITM" AND g_invarmlo$(2, 1) = "HELM6.ITM" AND g_invarmlo$(3, 1) = "ARMOR6.ITM" AND g_invarmlo$(3, 2) = "SHEILD6.ITM" THEN
+IF t$ = "PER49.TLK" AND g_gm_equip$(2, 1) = "HELM6.ITM" AND g_gm_equip$(3, 1) = "ARMOR6.ITM" AND g_gm_equip$(3, 2) = "SHEILD6.ITM" AND g_losi_equip$(2, 1) = "HELM6.ITM" AND g_losi_equip$(3, 1) = "ARMOR6.ITM" AND g_losi_equip$(3, 2) = "SHEILD6.ITM" THEN
     w$ = "INGRIZ"
     g_view_base& = 570
     g_view_base2& = 183
@@ -572,8 +572,8 @@ IF t$ = "PER13.TLK" AND w$ = "ADVANCE" THEN
     PRINT "indeed!"
     PRINT "I'll heal thee, too.";
     PRINT CHR$(34)
-    g_model_09 = 1
-    g_model_16 = 1
+    g_gm_face = 1
+    g_losi_face = 1
     FOR i = 100 TO 2000 STEP 20
         SOUND i, .2
     NEXT i
@@ -635,13 +635,13 @@ IF t$ = "PER9.TLK" AND (w$ = "GM" OR w$ = "SIREN" OR w$ = "LOSI" OR w$ = "SPAR")
     SOUND 4000, 1
     GOSUB show_hint_timer
     IF w$ = "GM" THEN
-        g_model_08 = g_model_08 + 5
-        IF g_model_08 > 32000 THEN g_model_08 = 32000
+        g_gm_kills = g_gm_kills + 5
+        IF g_gm_kills > 32000 THEN g_gm_kills = 32000
         GOTO second_pass
     END IF
     IF w$ = "LOSI" OR w$ = "SIREN" THEN
-        g_model_15 = g_model_15 + 5
-        IF g_model_15 > 32000 THEN g_model_15 = 32000
+        g_losi_kills = g_losi_kills + 5
+        IF g_losi_kills > 32000 THEN g_losi_kills = 32000
         GOTO second_pass
     END IF
 END IF
@@ -873,16 +873,16 @@ hit_test:
 RESTORE 107
 FOR plev = 1 TO 10
     READ ra, rb, rc, rd, re, rf!
-    IF g_model_08 >= ra AND g_model_08 <= rb THEN
-        g_model_20 = rc
-        g_model_17 = rd
-        g_model_19 = re
-        g_model_18 = rf!
-        g_model_06 = rc
-        g_model_04 = rd
-        g_win_copy_aux_a = rd
-        g_model_05 = g_model_18
-        g_model_07 = re
+    IF g_gm_kills >= ra AND g_gm_kills <= rb THEN
+        g_gm_hp_max = rc
+        g_gm_str_lvl = rd
+        g_gm_mana_max = re
+        g_gm_int_lvl = rf!
+        g_gm_hp = rc
+        g_gm_str = rd
+        g_gm_attack = rd
+        g_gm_int = g_gm_int_lvl
+        g_gm_mana = re
         GOTO hit_levels
     END IF
 NEXT plev
@@ -893,16 +893,16 @@ hit_levels:
 RESTORE 107
 FOR llev = 1 TO 10
     READ ra, rb, rc, rd, re, rf!
-    IF g_model_15 >= ra AND g_model_15 <= rb THEN
-        g_model_24 = rc
-        g_model_21 = rd
-        g_model_23 = re
-        g_model_22 = rf!
-        g_model_12 = rc
-        g_model_10 = rd
-        g_win_copy_aux_b = rd
-        g_model_11 = g_model_22
-        g_model_14 = re
+    IF g_losi_kills >= ra AND g_losi_kills <= rb THEN
+        g_losi_hp_max = rc
+        g_losi_str_lvl = rd
+        g_losi_mana_max = re
+        g_losi_int_lvl = rf!
+        g_losi_hp = rc
+        g_losi_str = rd
+        g_losi_attack = rd
+        g_losi_int = g_losi_int_lvl
+        g_losi_mana = re
         RETURN
     END IF
 NEXT llev

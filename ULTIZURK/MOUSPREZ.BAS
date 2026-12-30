@@ -41,7 +41,7 @@ COMMON SHARED g_marker_code1         ' DGROUP:0BAE
 COMMON SHARED g_marker_code2         ' DGROUP:0BB0
 COMMON SHARED g_marker_code3         ' DGROUP:0BB2
 COMMON SHARED g_tileset              ' DGROUP:0BB4
-COMMON SHARED g_dir_selector         ' DGROUP:0BCC - direction 1..8
+COMMON SHARED g_cursor_shape         ' DGROUP:0BCC - direction 1..8
 COMMON SHARED g_step_variant         ' DGROUP:0BCE - marker variant 1..4
 COMMON SHARED g_view_center_x        ' DGROUP:0BDA
 COMMON SHARED g_view_center_y        ' DGROUP:0BDC
@@ -51,15 +51,15 @@ COMMON SHARED g_view_cell_x          ' DGROUP:0BE6
 COMMON SHARED g_view_cell_y          ' DGROUP:0BE8
 COMMON SHARED g_view_cell_src_x      ' DGROUP:0BEA
 COMMON SHARED g_view_cell_src_y      ' DGROUP:0BEC
-COMMON SHARED g_view_mode            ' DGROUP:0C0E
+COMMON SHARED g_map_view_mode        ' DGROUP:0C0E
 COMMON SHARED g_tileset_cnt1         ' DGROUP:0C10 - tile group counters
 COMMON SHARED g_tileset_cnt2         ' DGROUP:0C12
 COMMON SHARED g_tileset_cnt3         ' DGROUP:0C14
 COMMON SHARED g_tileset_cnt4         ' DGROUP:0C16
 
 ' --- DATA: cell codes the cursor works on ---
-' 70..77 - list for g_view_mode = 0 (terminated by zero),
-' 78..80 - list for g_view_mode = 1.
+' 70..77 - list for g_map_view_mode = 0 (terminated by zero),
+' 78..80 - list for g_map_view_mode = 1.
 70 DATA 401,1,2,3,4,5,9,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29
 71 DATA 30,31,32,33,34,35,36,37,38,39,40,45,46,47,48,73,74,75,76,77,78,79
 72 DATA 96,97,98,108,109,110,112,113,120,121,122,123,339,263,283,293
@@ -79,7 +79,7 @@ g_crt_bound_lo2 = g_crt_src_lo2 + 8
 g_crt_bound_lo = g_crt_src_lo + 8
 
 ' ================= direction 1: right =================
-IF g_dir_selector = 1 THEN
+IF g_cursor_shape = 1 THEN
     x = 7
     y = 6
     GOSUB wait_cell_event
@@ -109,13 +109,13 @@ IF g_dir_selector = 1 THEN
     g_marker_frame_x = g_view_target_x - 1
     g_marker_frame_y = g_view_target_y
     g_step_variant = 1
-    g_dir_selector = 1
+    g_cursor_shape = 1
     GOSUB redraw_window
     GOTO mp_done
 END IF
 
 ' ================= direction 2: left =================
-IF g_dir_selector = 2 THEN
+IF g_cursor_shape = 2 THEN
     x = 5
     y = 6
     GOSUB wait_cell_event
@@ -145,13 +145,13 @@ IF g_dir_selector = 2 THEN
     g_marker_frame_x = g_view_target_x + 1
     g_marker_frame_y = g_view_target_y
     g_step_variant = 2
-    g_dir_selector = 2
+    g_cursor_shape = 2
     GOSUB redraw_window
     GOTO mp_done
 END IF
 
 ' ================= direction 3: up =================
-IF g_dir_selector = 3 THEN
+IF g_cursor_shape = 3 THEN
     x = 6
     y = 5
     GOSUB wait_cell_event
@@ -181,13 +181,13 @@ IF g_dir_selector = 3 THEN
     g_marker_frame_x = g_view_target_x
     g_marker_frame_y = g_view_target_y + 1
     g_step_variant = 3
-    g_dir_selector = 3
+    g_cursor_shape = 3
     GOSUB redraw_window
     GOTO mp_done
 END IF
 
 ' ================= direction 4: down =================
-IF g_dir_selector = 4 THEN
+IF g_cursor_shape = 4 THEN
     x = 6
     y = 7
     GOSUB wait_cell_event
@@ -217,12 +217,12 @@ IF g_dir_selector = 4 THEN
     g_marker_frame_x = g_view_target_x
     g_marker_frame_y = g_view_target_y - 1
     g_step_variant = 4
-    g_dir_selector = 4
+    g_cursor_shape = 4
     GOSUB redraw_window
 END IF
 
 ' ================= direction 5: up-left =================
-IF g_dir_selector = 5 THEN
+IF g_cursor_shape = 5 THEN
     x = 5
     y = 5
     GOSUB wait_cell_event
@@ -265,13 +265,13 @@ IF g_dir_selector = 5 THEN
     g_marker_frame_x = g_view_target_x + 1
     g_marker_frame_y = g_view_target_y + 1
     g_step_variant = 3
-    g_dir_selector = 5
+    g_cursor_shape = 5
     GOSUB redraw_window
     GOTO mp_done
 END IF
 
 ' ================= direction 6: up-right =================
-IF g_dir_selector = 6 THEN
+IF g_cursor_shape = 6 THEN
     x = 7
     y = 5
     GOSUB wait_cell_event
@@ -314,13 +314,13 @@ IF g_dir_selector = 6 THEN
     g_marker_frame_x = g_view_target_x - 1
     g_marker_frame_y = g_view_target_y + 1
     g_step_variant = 3
-    g_dir_selector = 6
+    g_cursor_shape = 6
     GOSUB redraw_window
     GOTO mp_done
 END IF
 
 ' ================= direction 7: down-left =================
-IF g_dir_selector = 7 THEN
+IF g_cursor_shape = 7 THEN
     x = 5
     y = 7
     GOSUB wait_cell_event
@@ -363,13 +363,13 @@ IF g_dir_selector = 7 THEN
     g_marker_frame_x = g_view_target_x + 1
     g_marker_frame_y = g_view_target_y - 1
     g_step_variant = 4
-    g_dir_selector = 7
+    g_cursor_shape = 7
     GOSUB redraw_window
     GOTO mp_done
 END IF
 
 ' ================= direction 8: down-right =================
-IF g_dir_selector = 8 THEN
+IF g_cursor_shape = 8 THEN
     x = 7
     y = 7
     GOSUB wait_cell_event
@@ -412,7 +412,7 @@ IF g_dir_selector = 8 THEN
     g_marker_frame_x = g_view_target_x - 1
     g_marker_frame_y = g_view_target_y - 1
     g_step_variant = 4
-    g_dir_selector = 8
+    g_cursor_shape = 8
     GOSUB redraw_window
     GOTO mp_done
 END IF
@@ -420,15 +420,15 @@ GOTO mp_done
 
 ' ================= wait for event on map cell =================
 wait_cell_event:
-IF g_view_mode = 0 THEN RESTORE 70
-IF g_view_mode = 1 THEN RESTORE 78
+IF g_map_view_mode = 0 THEN RESTORE 70
+IF g_map_view_mode = 1 THEN RESTORE 78
 FOR n = 1 TO 999
     READ v
     IF v = 0 THEN
         found = 0
         RETURN
     END IF
-    IF g_map(x, y) = v AND g_view_mode = 1 THEN
+    IF g_map(x, y) = v AND g_map_view_mode = 1 THEN
         xx& = g_view_target_x
         yy& = g_view_target_y
         p& = (yy& - 1) * 1024 + xx&
@@ -450,7 +450,7 @@ RETURN
 
 ' ================= redraw map window =================
 redraw_window:
-IF g_view_mode = 1 THEN GOTO redraw_mode1
+IF g_map_view_mode = 1 THEN GOTO redraw_mode1
 IF g_view_cell_x = g_view_target_x AND g_view_cell_y = g_view_target_y THEN
     PUT (g_cell_x(g_view_cell_src_x), g_cell_y(g_view_cell_src_y)), g_tile(1, g_window_state), PSET
 END IF
@@ -530,35 +530,35 @@ g_view_stride& = g_view_base& + (g_view_base2& - 1) * 1024
 cell_mark = 9
 PUT #1, p&, w
 PUT #1, g_view_stride&, cell_mark
-IF g_dir_selector = 1 THEN
+IF g_cursor_shape = 1 THEN
     fx = 5
     fy = 6
 END IF
-IF g_dir_selector = 2 THEN
+IF g_cursor_shape = 2 THEN
     fx = 7
     fy = 6
 END IF
-IF g_dir_selector = 3 THEN
+IF g_cursor_shape = 3 THEN
     fx = 6
     fy = 7
 END IF
-IF g_dir_selector = 4 THEN
+IF g_cursor_shape = 4 THEN
     fx = 6
     fy = 5
 END IF
-IF g_dir_selector = 5 THEN
+IF g_cursor_shape = 5 THEN
     fx = 7
     fy = 7
 END IF
-IF g_dir_selector = 6 THEN
+IF g_cursor_shape = 6 THEN
     fx = 5
     fy = 7
 END IF
-IF g_dir_selector = 7 THEN
+IF g_cursor_shape = 7 THEN
     fx = 7
     fy = 5
 END IF
-IF g_dir_selector = 8 THEN
+IF g_cursor_shape = 8 THEN
     fx = 5
     fy = 5
 END IF
