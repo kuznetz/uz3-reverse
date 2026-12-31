@@ -195,10 +195,10 @@ DIM SHARED g_monsters_active
 DIM SHARED flee_timer
 DIM SHARED batch_size
 DIM SHARED raft_view
-DIM SHARED player_frame_group
-DIM SHARED player_frame_group
-DIM SHARED player_frame_group
-DIM SHARED player_frame_group
+DIM SHARED player_frame_group1
+DIM SHARED player_frame_group2
+DIM SHARED player_frame_group3
+DIM SHARED player_frame_group4
 DIM SHARED accent_step_a
 DIM SHARED accent_step_b
 DIM SHARED companion_cell
@@ -581,12 +581,12 @@ unused_0be2 = 1
 monsters_unlocked = 0                                      
 unused_0bc0 = 1                                         
 unused_0bc2 = 1                                         
-player_frame_group = 1                                     
-player_frame_group = 5                                     
-player_frame_group = 10                                    
-player_frame_group = 13                                    
-step_tile_group = 1                                     
-player_frame = player_frame_group                             
+player_frame_group1 = 1
+player_frame_group2 = 5
+player_frame_group3 = 10
+player_frame_group4 = 13
+step_tile_group = 1
+player_frame = player_frame_group3
 g_view_cell_x = g_view_target_x                        
 g_view_cell_y = g_view_target_y + 1                    
 g_view_cell_src_x = g_view_cell_x - g_view_center_x + 1    

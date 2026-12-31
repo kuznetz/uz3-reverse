@@ -52,10 +52,10 @@ COMMON SHARED g_view_cell_y          ' DGROUP:0BE8
 COMMON SHARED g_view_cell_src_x      ' DGROUP:0BEA
 COMMON SHARED g_view_cell_src_y      ' DGROUP:0BEC
 COMMON SHARED raft_view        ' DGROUP:0C0E
-COMMON SHARED player_frame_group         ' DGROUP:0C10 - tile group counters
-COMMON SHARED player_frame_group         ' DGROUP:0C12
-COMMON SHARED player_frame_group         ' DGROUP:0C14
-COMMON SHARED player_frame_group         ' DGROUP:0C16
+COMMON SHARED player_frame_group1        ' DGROUP:0C10 - tile group counters
+COMMON SHARED player_frame_group2        ' DGROUP:0C12
+COMMON SHARED player_frame_group3        ' DGROUP:0C14
+COMMON SHARED player_frame_group4        ' DGROUP:0C16
 
 ' --- DATA: cell codes the cursor works on ---
 ' 70..77 - list for raft_view = 0 (terminated by zero),
@@ -499,27 +499,27 @@ RETURN
 
 ' ================= cursor tile subgroups (1..4) =================
 tileset_group1:
-player_frame_group = player_frame_group + 1
-IF player_frame_group = 5 THEN player_frame_group = 1
-player_frame = player_frame_group
+player_frame_group1 = player_frame_group1 + 1
+IF player_frame_group1 = 5 THEN player_frame_group1 = 1
+player_frame = player_frame_group1
 RETURN
 
 tileset_group2:
-player_frame_group = player_frame_group + 1
-IF player_frame_group = 9 THEN player_frame_group = 5
-player_frame = player_frame_group
+player_frame_group2 = player_frame_group2 + 1
+IF player_frame_group2 = 9 THEN player_frame_group2 = 5
+player_frame = player_frame_group2
 RETURN
 
 tileset_group3:
-player_frame_group = player_frame_group + 1
-IF player_frame_group = 13 THEN player_frame_group = 9
-player_frame = player_frame_group
+player_frame_group3 = player_frame_group3 + 1
+IF player_frame_group3 = 13 THEN player_frame_group3 = 9
+player_frame = player_frame_group3
 RETURN
 
 tileset_group4:
-player_frame_group = player_frame_group + 1
-IF player_frame_group = 17 THEN player_frame_group = 13
-player_frame = player_frame_group
+player_frame_group4 = player_frame_group4 + 1
+IF player_frame_group4 = 17 THEN player_frame_group4 = 13
+player_frame = player_frame_group4
 RETURN
 
 ' ================= view mode 1: target mark =================
