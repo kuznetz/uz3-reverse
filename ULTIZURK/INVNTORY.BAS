@@ -58,7 +58,7 @@ COMMON SHARED g_gm_equip$()          ' DGROUP:0B1A - worn INVARMGM (2D)
 COMMON SHARED g_losi_equip$()        ' DGROUP:0B48 - worn INVARMLO (2D)
 
 ' --- DGROUP strings ---
-COMMON SHARED kWalkCells          ' DGROUP:0A86 - list of cell codes
+COMMON SHARED kWalkCells$          ' DGROUP:0A86 - list of cell codes
 COMMON SHARED clock_text$               ' DGROUP:03D4 - time string
 COMMON SHARED dialog_reply$            ' DGROUP:0192
 COMMON SHARED item_name$           ' DGROUP:0196
@@ -852,7 +852,7 @@ IF s$ = "BEDROLL.ITM" THEN
     c2 = g_map(7, 6)
     c3 = g_map(6, 7)
     c4 = g_map(7, 7)
-    IF INSTR(kWalkCells + "401 ", STR$(c1) + " ") <> 0 AND INSTR(kWalkCells + "401 ", STR$(c2) + " ") <> 0 AND INSTR(kWalkCells + "401 ", STR$(c3) + " ") <> 0 AND INSTR(kWalkCells + "401 ", STR$(c4) + " ") <> 0 THEN GOTO tent_ok
+    IF INSTR(kWalkCells$ + "401 ", STR$(c1) + " ") <> 0 AND INSTR(kWalkCells$ + "401 ", STR$(c2) + " ") <> 0 AND INSTR(kWalkCells$ + "401 ", STR$(c3) + " ") <> 0 AND INSTR(kWalkCells$ + "401 ", STR$(c4) + " ") <> 0 THEN GOTO tent_ok
 tent_blocked:
     GOSUB print_hint_line
     PRINT "Not clear to set up tent!";

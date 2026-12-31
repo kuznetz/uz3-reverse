@@ -114,8 +114,8 @@ DIM SHARED g_screen_tiles(130, 23), g_cell_scr_x(23), g_cell_scr_y(23), box_spri
 DIM SHARED dialog_reply$
 DIM SHARED item_name$
 DIM SHARED clock_text$
-DIM SHARED kWalkCells
-DIM SHARED kNagaCells
+DIM SHARED kWalkCells$
+DIM SHARED kNagaCells$
 DIM SHARED mood_name$
 
 ' --- scalars (names from the 7 modules; order = DGROUP offset order) ---
@@ -337,14 +337,14 @@ NEXT loop_i
 accent_step_b = 0                                       
 accent_dir_b = 1                                      
 
-kWalkCells = " 1 2 3 4 5 9 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29"   
-kWalkCells = kWalkCells + " 30 31 32 33 34 35 36 37 38 39 40 45 46 47 48 73 74 75 76 77 78 79"   
-kWalkCells = kWalkCells + " 96 97 98 108 109 110 112 113 118 119 120 121 122 123 339 263 283 293" 
-kWalkCells = kWalkCells + " 124 125 126 127 128 129 130 131 140 148 150 158 159 160 196 224 236"  
-kWalkCells = kWalkCells + " 209 271 301 302 311 312 321 291 264 347 340"           
-kWalkCells = kWalkCells + " 365 398 380 386 349 397 399 278 284 294 353"           
-kWalkCells = kWalkCells + " 110 120 123 246 352 304 60 "                           
-kNagaCells = " 41 42 43 44 51 52 53 54 61 62 63 64 65 66 67 68 69 70 71 72 81 82 83 84 85 86 87 88 89 90 91 92 "   
+kWalkCells$ = " 1 2 3 4 5 9 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29"   
+kWalkCells$ = kWalkCells$ + " 30 31 32 33 34 35 36 37 38 39 40 45 46 47 48 73 74 75 76 77 78 79"   
+kWalkCells$ = kWalkCells$ + " 96 97 98 108 109 110 112 113 118 119 120 121 122 123 339 263 283 293" 
+kWalkCells$ = kWalkCells$ + " 124 125 126 127 128 129 130 131 140 148 150 158 159 160 196 224 236"  
+kWalkCells$ = kWalkCells$ + " 209 271 301 302 311 312 321 291 264 347 340"           
+kWalkCells$ = kWalkCells$ + " 365 398 380 386 349 397 399 278 284 294 353"           
+kWalkCells$ = kWalkCells$ + " 110 120 123 246 352 304 60 "                           
+kNagaCells$ = " 41 42 43 44 51 52 53 54 61 62 63 64 65 66 67 68 69 70 71 72 81 82 83 84 85 86 87 88 89 90 91 92 "   
 
 wx_index = 0                                              
 FOR work_value = 231 TO 285 STEP 18                         '(0xE7..0x11D)
@@ -1381,16 +1381,16 @@ SUB redraw_status_window ()                            ' 0x03F89
 END SUB                                                
 
 SUB update_status_line ()                              ' 0x03FCC
-    step_t = TIMER                                         
+    step_t! = TIMER                                         
 usl_wait:
     IF TIMER < 5.0! THEN EXIT SUB                      
-    IF TIMER < step_t + 0.01! THEN GOTO usl_wait           
+    IF TIMER < step_t! + 0.01! THEN GOTO usl_wait           
 END SUB                                                
 
 SUB update_clock_line ()                               ' 0x04032
-    step_t = TIMER                                         
+    step_t! = TIMER                                         
 ucl_wait:
-    IF TIMER >= step_t + 0.2! OR TIMER < 5.0! THEN EXIT SUB   
+    IF TIMER >= step_t! + 0.2! OR TIMER < 5.0! THEN EXIT SUB   
     GOTO ucl_wait                                      
 END SUB                                                
 
@@ -2257,7 +2257,7 @@ rw_dir_1:
     rw_kind = g_mon_kind(fs_rnd)                       
     rw_kind2 = rw_kind                                 
     rw_tile3 = rw_tile2                                
-    IF (rw_kind2 < 9 AND INSTR(kWalkCells, STR$(rw_tile3) + " ")) OR (rw_kind2 = 9 AND INSTR(kNagaCells, STR$(rw_tile3) + " ")) THEN   
+    IF (rw_kind2 < 9 AND INSTR(kWalkCells$, STR$(rw_tile3) + " ")) OR (rw_kind2 = 9 AND INSTR(kNagaCells$, STR$(rw_tile3) + " ")) THEN   
         rw_resp$ = "YES"                               
         world_x(fs_rnd) = world_x(fs_rnd) + 1          
         rw_fx! = rw_x + 1                              
@@ -2288,7 +2288,7 @@ rw_dir_2:
     rw_kind = g_mon_kind(fs_rnd)                       
     rw_kind2 = rw_kind                                 
     rw_tile3 = rw_tile2                                
-    IF (rw_kind2 < 9 AND INSTR(kWalkCells, STR$(rw_tile3) + " ")) OR (rw_kind2 = 9 AND INSTR(kNagaCells, STR$(rw_tile3) + " ")) THEN   
+    IF (rw_kind2 < 9 AND INSTR(kWalkCells$, STR$(rw_tile3) + " ")) OR (rw_kind2 = 9 AND INSTR(kNagaCells$, STR$(rw_tile3) + " ")) THEN   
         rw_resp$ = "YES"                               
         world_x(fs_rnd) = world_x(fs_rnd) - 1          
         rw_fx! = rw_x - 1                              
@@ -2319,7 +2319,7 @@ rw_dir_3:
     rw_kind = g_mon_kind(fs_rnd)                       
     rw_kind2 = rw_kind                                 
     rw_tile3 = rw_tile2                                
-    IF (rw_kind2 < 9 AND INSTR(kWalkCells, STR$(rw_tile3) + " ")) OR (rw_kind2 = 9 AND INSTR(kNagaCells, STR$(rw_tile3) + " ")) THEN   
+    IF (rw_kind2 < 9 AND INSTR(kWalkCells$, STR$(rw_tile3) + " ")) OR (rw_kind2 = 9 AND INSTR(kNagaCells$, STR$(rw_tile3) + " ")) THEN   
         rw_resp$ = "YES"                               
         world_y(fs_rnd) = world_y(fs_rnd) - 1          
         rw_fx! = rw_x                                  
@@ -2350,7 +2350,7 @@ rw_dir_4:
     rw_kind = g_mon_kind(fs_rnd)                       
     rw_kind2 = rw_kind                                 
     rw_tile3 = rw_tile2                                
-    IF (rw_kind2 < 9 AND INSTR(kWalkCells, STR$(rw_tile3) + " ")) OR (rw_kind2 = 9 AND INSTR(kNagaCells, STR$(rw_tile3) + " ")) THEN   
+    IF (rw_kind2 < 9 AND INSTR(kWalkCells$, STR$(rw_tile3) + " ")) OR (rw_kind2 = 9 AND INSTR(kNagaCells$, STR$(rw_tile3) + " ")) THEN   
         rw_resp$ = "YES"                               
         world_y(fs_rnd) = world_y(fs_rnd) + 1          
         rw_fx! = rw_x                                  
@@ -2381,8 +2381,8 @@ SUB clear_window_clock ()                              ' 0x07DB3
     IF cursor_blink > 32000 THEN cursor_blink = 1          
     IF cursor_blink / 2 = INT(cursor_blink / 2) THEN GOTO cwc_put   
 cwc_wait:
-    step_t = TIMER                                         
-    IF TIMER >= step_t + 0.01! OR TIMER < 5.0! THEN GOTO cwc_put   
+    step_t! = TIMER                                         
+    IF TIMER >= step_t! + 0.01! OR TIMER < 5.0! THEN GOTO cwc_put   
     GOTO cwc_wait                                      
 cwc_put:
     PUT (cursor_x, cursor_y), cursor_buf(1), PSET   

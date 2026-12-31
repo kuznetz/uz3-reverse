@@ -73,7 +73,7 @@ COMMON SHARED losi_face            ' DGROUP:0C46 - dialog state
 COMMON SHARED g_gm_mana_max          ' DGROUP:0C4C - counter limit
 COMMON SHARED g_shot_frame           ' DGROUP:0C58
 COMMON SHARED unused_write_seg   ' DGROUP:39D5 - segment for es in PEEK/POKE
-COMMON SHARED kWalkCells          ' DGROUP:0A86 - list of cell codes (string)
+COMMON SHARED kWalkCells$          ' DGROUP:0A86 - list of cell codes (string)
 
 ' ============================================================ attack_main
 ' Body blGUYATT_attack_main (0x15F19..0x178DB, 6594 B, 1984 instructions).
@@ -197,17 +197,17 @@ END IF
 dy! = (py2! - py1!) / ABS(span!)
 dx! = (px2! - px1!) / ABS(span!)
 g_shot_frame = 0
-FOR step_t = 0 TO span! STEP 5
+FOR step_t! = 0 TO span! STEP 5
     g_shot_frame = g_shot_frame + 1
     IF g_shot_frame > 4 THEN g_shot_frame = 1
-    g_strike_x! = INT(step_t * dx!) + px1!
-    g_strike_y! = INT(step_t * dy!) + py1!
-    t0! = step_t
+    g_strike_x! = INT(step_t! * dx!) + px1!
+    g_strike_y! = INT(step_t! * dy!) + py1!
+    t0! = step_t!
     FOR gy = 1 TO 11
         FOR gx = 1 TO 11
             m = g_map(gx, gy)
             IF g_strike_x! >= g_cell_x(gx) AND g_strike_x! <= g_cell_x(gx) + 15 AND g_strike_y! >= g_cell_y(gy) AND g_strike_y! <= g_cell_y(gy) + 15 THEN
-                IF INSTR(kWalkCells, STR$(m) + " ") = 0 THEN
+                IF INSTR(kWalkCells$, STR$(m) + " ") = 0 THEN
                     IF (m <= 40 OR m >= 49) AND (m <= 50 OR m >= 55) AND (m <= 60 OR m >= 73) AND (m <= 80 OR m >= 93) AND (m <= 400 OR gx <> xx OR gy <> yy) THEN
                         SOUND 200, .5
                         SOUND 50, .5
@@ -222,7 +222,7 @@ FOR step_t = 0 TO span! STEP 5
         NEXT gx
     NEXT gy
     build_sprite_frames
-NEXT step_t
+NEXT step_t!
 
 do_damage:
 IF t$ = "LIGHTEN" OR t$ = "TUNING" THEN GOTO apply_hp
@@ -412,13 +412,13 @@ PUT (g_cell_x(xx), g_cell_y(yy)), g_tile(1, g_map(xx, yy)), PSET
 IF t$ = "ICECUBE" OR t$ = "LIGHTEN" OR t$ = "TUNING" OR t$ = "DEATH" OR t$ = "STAR1" OR t$ = "STAR2" OR t$ = "STAR3" OR t$ = "SUNFIRE" THEN GOTO after_retreat
 no_hit:
 IF attack_range = 2 THEN
-    FOR step_t = t0! TO 0 STEP -3
+    FOR step_t! = t0! TO 0 STEP -3
         g_shot_frame = g_shot_frame + 1
         IF g_shot_frame > 4 THEN g_shot_frame = 1
-        g_strike_x! = INT(step_t * dx!) + px1!
-        g_strike_y! = INT(step_t * dy!) + py1!
+        g_strike_x! = INT(step_t! * dx!) + px1!
+        g_strike_y! = INT(step_t! * dy!) + py1!
         build_sprite_frames
-    NEXT step_t
+    NEXT step_t!
 END IF
 after_retreat:
 update_clock_line

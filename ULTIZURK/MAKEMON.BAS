@@ -44,7 +44,7 @@ COMMON SHARED g_view_target_y        ' DGROUP:0BE0
 COMMON SHARED monsters_unlocked    ' DGROUP:0BE4
 COMMON SHARED strip_index       ' DGROUP:0C00
 COMMON SHARED g_monsters_active      ' DGROUP:0C08
-COMMON SHARED flee_timer           ' DGROUP:0C0A - batch flee_timer
+COMMON SHARED flee_timer           ' DGROUP:0C0A - batch countdown
 COMMON SHARED batch_size           ' DGROUP:0C0C - number of creatures in batch
 COMMON SHARED raft_view        ' DGROUP:0C0E
 COMMON SHARED gm_face              ' DGROUP:0C38 (state code)

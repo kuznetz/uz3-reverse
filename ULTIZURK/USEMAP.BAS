@@ -38,7 +38,7 @@ DIM SHARED dialog_reply$               ' DGROUP:0192 - dialog answer ("Y"/"N")
 DIM SHARED item_name$              ' DGROUP:0196 - item name ("GREY.ITM")
 DIM SHARED ui_col                    ' DGROUP:019A - receiver index (off)
 DIM SHARED ui_row                    ' DGROUP:019C - receiver index (seg)
-DIM SHARED kWalkCells             ' DGROUP:0A86 - list of cell codes
+DIM SHARED kWalkCells$             ' DGROUP:0A86 - list of cell codes
 
 ' --- scalars ---
 DIM SHARED cursor_hit_y            ' DGROUP:039C
@@ -256,7 +256,7 @@ IF cell_code = 9 AND raft_view = 1 AND i = 6 AND j = 6 THEN
     FOR jj = 5 TO 7
         FOR ii = 5 TO 7
             t2 = g_map(ii, jj)
-            IF INSTR(kWalkCells, STR$(t2) + " ") THEN
+            IF INSTR(kWalkCells$, STR$(t2) + " ") THEN
                 IF t2 = 9 THEN GOTO next_cell
             g_view_cell_src_x = ii
             g_view_cell_src_y = jj
