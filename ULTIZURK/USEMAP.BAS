@@ -34,10 +34,10 @@ DIM SHARED g_buf_b$(1, 7)            ' DGROUP:0944 - receiver (slot)
 DIM SHARED palette_buffer(767)            ' DGROUP:0A58 - palette (3*256)
 
 ' --- DGROUP string cells (far-strings) and their indexes ---
-DIM SHARED g_dlg_resp$               ' DGROUP:0192 - dialog answer ("Y"/"N")
-DIM SHARED g_item_name$              ' DGROUP:0196 - item name ("GREY.ITM")
-DIM SHARED g_ui_a                    ' DGROUP:019A - receiver index (off)
-DIM SHARED g_ui_b                    ' DGROUP:019C - receiver index (seg)
+DIM SHARED dialog_reply$               ' DGROUP:0192 - dialog answer ("Y"/"N")
+DIM SHARED item_name$              ' DGROUP:0196 - item name ("GREY.ITM")
+DIM SHARED ui_col                    ' DGROUP:019A - receiver index (off)
+DIM SHARED ui_row                    ' DGROUP:019C - receiver index (seg)
 DIM SHARED kWalkCells             ' DGROUP:0A86 - list of cell codes
 
 ' --- scalars ---
@@ -45,17 +45,17 @@ DIM SHARED cursor_hit_y            ' DGROUP:039C
 DIM SHARED cursor_hit_x           ' DGROUP:039E
 DIM SHARED cursor_y              ' DGROUP:03A0
 DIM SHARED cursor_x             ' DGROUP:03A2
-DIM SHARED g_screen_off&             ' DGROUP:0B76 - LONG
-DIM SHARED g_view_base&              ' DGROUP:0B7E - LONG
-DIM SHARED g_view_base2&             ' DGROUP:0B82 - LONG
-DIM SHARED g_view_cell_base&         ' DGROUP:0B86 - LONG
-DIM SHARED g_view_row_base&          ' DGROUP:0B8A - LONG
-DIM SHARED g_view_stride&            ' DGROUP:0B8E - LONG
+DIM SHARED map_index&             ' DGROUP:0B76 - LONG
+DIM SHARED scan_x&              ' DGROUP:0B7E - LONG
+DIM SHARED scan_y&             ' DGROUP:0B82 - LONG
+DIM SHARED base_x&         ' DGROUP:0B86 - LONG
+DIM SHARED base_y&          ' DGROUP:0B8A - LONG
+DIM SHARED map_offset&            ' DGROUP:0B8E - LONG
 DIM SHARED view_cell_code            ' DGROUP:0B96
-DIM SHARED g_map_w                   ' DGROUP:0BA0
-DIM SHARED g_map_h                   ' DGROUP:0BA2
-DIM SHARED g_step_a                  ' DGROUP:0BA8
-DIM SHARED g_step_b                  ' DGROUP:0BAA
+DIM SHARED map_col                   ' DGROUP:0BA0
+DIM SHARED map_row                   ' DGROUP:0BA2
+DIM SHARED grid_col                  ' DGROUP:0BA8
+DIM SHARED grid_row                  ' DGROUP:0BAA
 DIM SHARED player_frame                 ' DGROUP:0BB4
 DIM SHARED cursor_shape            ' DGROUP:0BCC
 DIM SHARED g_view_center_x           ' DGROUP:0BDA
@@ -69,10 +69,10 @@ DIM SHARED g_view_cell_src_y         ' DGROUP:0BEC
 DIM SHARED g_action_flag             ' DGROUP:0BF8
 DIM SHARED g_monsters_active         ' DGROUP:0C08
 DIM SHARED raft_view           ' DGROUP:0C0E
-DIM SHARED g_parse_flag              ' DGROUP:0C24
+DIM SHARED box_available              ' DGROUP:0C24
 DIM SHARED dialog_scene_flag           ' DGROUP:0C5A
 DIM SHARED g_dialog_active           ' DGROUP:0C5C
-DIM SHARED g_far_cnt                 ' DGROUP:0A8E
+DIM SHARED artifact_uses                 ' DGROUP:0A8E
 DIM SHARED g_write_seg               ' DGROUP:39D5
 
 ' --- DATA tables (original source lines 70..77, 8 DATA statements) ---
@@ -90,7 +90,7 @@ DIM SHARED g_write_seg               ' DGROUP:39D5
 SUB use_map
 ' BC assigns locals on first mention (see log 4.1):
 ' k -> [bp-0x16], v2 -> -0x18, v3 -> -0x1a, i -> -0x1c, j -> -0x1e,
-' t -> -0x20, h -> -0x22, a& -> -0x24..-0x27, b& -> -0x28..-0x2b ...
+' cell_code -> -0x20, h -> -0x22, a& -> -0x24..-0x27, b& -> -0x28..-0x2b ...
 
 ' === 0x1CFDC: redraw cell 4, sound, clock ===
 PUT (g_cell_scr_x(4), g_cell_scr_y(4)), g_screen_tiles(1, 4), PSET
@@ -216,11 +216,11 @@ ELSE
     IF cell_code = 9 AND raft_view = 0 THEN
         raft_view = 1
         IF g_monsters_active = 1 THEN draw_cells_batch
-        g_view_cell_base& = g_view_cell_x
-        g_view_row_base& = g_view_cell_y
-        g_view_stride& = g_view_cell_base& + (g_view_row_base& - 1) * 1024
-        GET #5, g_view_stride&, view_cell_code
-        PUT #1, g_view_stride&, view_cell_code
+        base_x& = g_view_cell_x
+        base_y& = g_view_cell_y
+        map_offset& = base_x& + (base_y& - 1) * 1024
+        GET #5, map_offset&, view_cell_code
+        PUT #1, map_offset&, view_cell_code
         g_map(g_view_cell_src_x, g_view_cell_src_y) = view_cell_code
         PUT (g_cell_x(g_view_cell_src_x), g_cell_y(g_view_cell_src_y)), g_tile(1, g_map(g_view_cell_src_x, g_view_cell_src_y)), PSET
         PUT (g_cell_x(6), g_cell_y(6)), g_tile(1, g_map(6, 6)), PSET
@@ -228,22 +228,22 @@ ELSE
         g_view_target_y = g_view_center_y + j - 1
         g_view_center_x = g_view_target_x - 5
         g_view_center_y = g_view_target_y - 5
-        g_step_b = 0
-        FOR g_view_base2& = g_view_center_y TO g_view_center_y + 10
-            g_step_a = 0
-            g_step_b = g_step_b + 1
-            FOR g_view_base& = g_view_center_x TO g_view_center_x + 10
-                g_step_a = g_step_a + 1
-                g_screen_off& = g_view_base& + (g_view_base2& - 1) * 1024
-                GET #1, g_screen_off&, g_map(g_step_a, g_step_b)
-            NEXT g_view_base&
-        NEXT g_view_base2&
+        grid_row = 0
+        FOR scan_y& = g_view_center_y TO g_view_center_y + 10
+            grid_col = 0
+            grid_row = grid_row + 1
+            FOR scan_x& = g_view_center_x TO g_view_center_x + 10
+                grid_col = grid_col + 1
+                map_index& = scan_x& + (scan_y& - 1) * 1024
+                GET #1, map_index&, g_map(grid_col, grid_row)
+            NEXT scan_x&
+        NEXT scan_y&
         ' === 0x1D682: redraw 11x11 cells ===
-        FOR g_map_h = 1 TO 11
-            FOR g_map_w = 1 TO 11
-                PUT (g_cell_x(g_map_w), g_cell_y(g_map_h)), g_tile(1, g_map(g_map_w, g_map_h)), PSET
-            NEXT g_map_w
-        NEXT g_map_h
+        FOR map_row = 1 TO 11
+            FOR map_col = 1 TO 11
+                PUT (g_cell_x(map_col), g_cell_y(map_row)), g_tile(1, g_map(map_col, map_row)), PSET
+            NEXT map_col
+        NEXT map_row
         SOUND 3000, .5
         PUT (g_cell_scr_x(3), g_cell_scr_y(3)), g_screen_tiles(1, 3), PSET
         update_clock_line
@@ -262,10 +262,10 @@ IF cell_code = 9 AND raft_view = 1 AND i = 6 AND j = 6 THEN
             g_view_cell_src_y = jj
             g_view_cell_x = ii + g_view_center_x - 1
             g_view_cell_y = jj + g_view_center_y - 1
-            g_view_cell_base& = g_view_cell_x
-            g_view_row_base& = g_view_cell_y
-            g_view_stride& = g_view_cell_base& + (g_view_row_base& - 1) * 1024
-            GET #5, g_view_stride&, view_cell_code
+            base_x& = g_view_cell_x
+            base_y& = g_view_cell_y
+            map_offset& = base_x& + (base_y& - 1) * 1024
+            GET #5, map_offset&, view_cell_code
             draw_map_view
             PUT (g_cell_x(g_view_cell_src_x), g_cell_y(g_view_cell_src_y)), g_tile(1, g_map(g_view_cell_src_x, g_view_cell_src_y)), PSET
             PUT (g_cell_x(6), g_cell_y(6)), g_tile(1, g_map(6, 6)), PSET
@@ -296,10 +296,10 @@ END IF
 
 ' === 0x1D96C: take item (cell_code = &H38, &H5D, &H64) ===
 IF cell_code = &H38 OR cell_code = &H5D OR cell_code = &H64 THEN
-    g_item_name$ = "GREY.ITM"
+    item_name$ = "GREY.ITM"
     init_ui_table
-    IF g_dlg_resp$ = "Y" THEN
-        g_buf_a$(g_ui_a, g_ui_b) = "BERRYA.ITM"
+    IF dialog_reply$ = "Y" THEN
+        g_buf_a$(ui_col, ui_row) = "BERRYA.ITM"
         SOUND 3000, .5
         show_hint_line
         PRINT "Picked!";
@@ -348,10 +348,10 @@ END IF
 
 ' === 0x1DBAE: view transitions (recalc bases and parse flag) ===
 IF cell_code = &HD2 OR cell_code = &HDB OR cell_code = &HDC OR cell_code = &HFA OR cell_code = &H10B OR cell_code = &H117 OR cell_code = &HF4 OR cell_code = &HFE THEN
-    g_view_base& = i + g_view_center_x - 1
-    g_view_base2& = j + g_view_center_y - 1
+    scan_x& = i + g_view_center_x - 1
+    scan_y& = j + g_view_center_y - 1
     prepare_view_bases
-    g_parse_flag = 1
+    box_available = 1
     GOTO map_done
 END IF
 
@@ -380,12 +380,12 @@ END IF
 ' === 0x1DD04: scroll (cell_code = &H112, &H12B) ===
 IF cell_code = &H112 OR cell_code = &H12B THEN
     g_action_flag = 0
-    g_view_base& = i + g_view_center_x - 1
-    g_view_base2& = j + g_view_center_y - 1
+    scan_x& = i + g_view_center_x - 1
+    scan_y& = j + g_view_center_y - 1
     RESTORE 73
     FOR i3 = 1 TO 25
         READ r&, c&
-        IF r& = g_view_base& AND c& = g_view_base2& THEN
+        IF r& = scan_x& AND c& = scan_y& THEN
             s1$ = STR$(i3)
             s1$ = RIGHT$(s1$, LEN(s1$) - 1)
             nm$ = "SCROLL" + s1$ + ".DAT"
@@ -504,10 +504,10 @@ END IF
 
 ' === 0x1E225: Worvenroot (cell_code = &H11C) ===
 IF cell_code = &H11C THEN
-    g_item_name$ = "GREY.ITM"
+    item_name$ = "GREY.ITM"
     init_ui_table
-    IF g_dlg_resp$ = "Y" THEN
-        g_buf_a$(g_ui_a, g_ui_b) = "HERB1.ITM"
+    IF dialog_reply$ = "Y" THEN
+        g_buf_a$(ui_col, ui_row) = "HERB1.ITM"
         h = &H108
         GOSUB refresh_view
         SOUND 3000, .5
@@ -528,10 +528,10 @@ END IF
 
 ' === 0x1E32F: Ingplant (cell_code = &H126) ===
 IF cell_code = &H126 THEN
-    g_item_name$ = "GREY.ITM"
+    item_name$ = "GREY.ITM"
     init_ui_table
-    IF g_dlg_resp$ = "Y" THEN
-        g_buf_a$(g_ui_a, g_ui_b) = "HERB2.ITM"
+    IF dialog_reply$ = "Y" THEN
+        g_buf_a$(ui_col, ui_row) = "HERB2.ITM"
         h = &H108
         GOSUB refresh_view
         SOUND 3000, .5
@@ -552,20 +552,20 @@ END IF
 
 ' === 0x1E439: "hidden" coordinates of chests/scrolls ===
 hidden_flag = 0
-g_view_base& = i + g_view_center_x - 1
-g_view_base2& = j + g_view_center_y - 1
-IF g_view_base& = &H1B1 AND g_view_base2& = &H37D THEN hidden_flag = 1
-IF g_view_base& = &H196 AND g_view_base2& = &H33F THEN hidden_flag = 1
-IF g_view_base& = &H91 AND g_view_base2& = &H28D THEN hidden_flag = 1
-IF g_view_base& = &H272 AND g_view_base2& = &H322 THEN hidden_flag = 1
-IF g_view_base& = &H273 AND g_view_base2& = &H322 THEN hidden_flag = 1
-IF g_view_base& = &H272 AND g_view_base2& = &H323 THEN hidden_flag = 1
-IF g_view_base& = &H273 AND g_view_base2& = &H323 THEN hidden_flag = 1
-IF g_view_base& = &HCC AND g_view_base2& = &H10A THEN hidden_flag = 1
-IF g_view_base& = &H7A AND g_view_base2& = &H6B THEN hidden_flag = 1
-IF g_view_base& = &H18A AND g_view_base2& = &H82 THEN hidden_flag = 1
-IF g_view_base& = &H15A AND g_view_base2& = &H3BB THEN hidden_flag = 1
-IF g_view_base& = &H5E AND g_view_base2& = &H2A2 THEN hidden_flag = 1
+scan_x& = i + g_view_center_x - 1
+scan_y& = j + g_view_center_y - 1
+IF scan_x& = &H1B1 AND scan_y& = &H37D THEN hidden_flag = 1
+IF scan_x& = &H196 AND scan_y& = &H33F THEN hidden_flag = 1
+IF scan_x& = &H91 AND scan_y& = &H28D THEN hidden_flag = 1
+IF scan_x& = &H272 AND scan_y& = &H322 THEN hidden_flag = 1
+IF scan_x& = &H273 AND scan_y& = &H322 THEN hidden_flag = 1
+IF scan_x& = &H272 AND scan_y& = &H323 THEN hidden_flag = 1
+IF scan_x& = &H273 AND scan_y& = &H323 THEN hidden_flag = 1
+IF scan_x& = &HCC AND scan_y& = &H10A THEN hidden_flag = 1
+IF scan_x& = &H7A AND scan_y& = &H6B THEN hidden_flag = 1
+IF scan_x& = &H18A AND scan_y& = &H82 THEN hidden_flag = 1
+IF scan_x& = &H15A AND scan_y& = &H3BB THEN hidden_flag = 1
+IF scan_x& = &H5E AND scan_y& = &H2A2 THEN hidden_flag = 1
 
 ' === 0x1E63F: dig with shovel ===
 IF g_gm_equip$(1, 2) = "SHOVEL.ITM" AND (cell_code = 1 OR cell_code = 2 OR cell_code = 3 OR cell_code = 4 OR cell_code = 5 OR cell_code = &H153) THEN
@@ -617,10 +617,10 @@ END IF
 
 ' === 0x1E829: clover (cell_code = &H12F) - dialog with TALK ===
 IF cell_code = &H12F THEN
-    g_item_name$ = "GREY.ITM"
+    item_name$ = "GREY.ITM"
     init_ui_table
-    IF g_dlg_resp$ = "Y" THEN
-        g_buf_a$(g_ui_a, g_ui_b) = "CLOVER1.ITM"
+    IF dialog_reply$ = "Y" THEN
+        g_buf_a$(ui_col, ui_row) = "CLOVER1.ITM"
         h = &H144
         GOSUB refresh_view
         SOUND 3000, .5
@@ -653,10 +653,10 @@ END IF
 
 ' === 0x1E94A: PICK.ITM - hidden cave (&H163, &H184) ===
 hidden_flag = 0
-g_view_base& = i + g_view_center_x - 1
-g_view_base2& = j + g_view_center_y - 1
-IF g_view_base& = &H364 AND g_view_base2& = &H179 THEN hidden_flag = 2
-IF g_view_base& = &H8C AND g_view_base2& = &H64 THEN hidden_flag = 2
+scan_x& = i + g_view_center_x - 1
+scan_y& = j + g_view_center_y - 1
+IF scan_x& = &H364 AND scan_y& = &H179 THEN hidden_flag = 2
+IF scan_x& = &H8C AND scan_y& = &H64 THEN hidden_flag = 2
 IF g_gm_equip$(1, 2) = "PICK.ITM" AND cell_code = &H163 AND hidden_flag = 1 THEN
     h = &H161
     GOSUB refresh_view
@@ -726,22 +726,22 @@ IF g_gm_equip$(1, 2) = "LOCKPICK.ITM" AND cell_code = &H13A THEN
 END IF
 
 ' === 0x1ED37: artifact ARTIFA1.ITM on cell 10 ===
-g_view_base& = i + g_view_center_x - 1
-g_view_base2& = j + g_view_center_y - 1
+scan_x& = i + g_view_center_x - 1
+scan_y& = j + g_view_center_y - 1
 IF cell_code = 10 AND g_gm_equip$(1, 2) = "ARTIFA1.ITM" THEN
-    IF (g_view_base& = &H1A6 AND g_view_base2& = &H362) _
-        OR (g_view_base& = &H1A5 AND g_view_base2& = &H363) _
-        OR (g_view_base& = &H1A6 AND g_view_base2& = &H363) _
-        OR (g_view_base& = &H1A7 AND g_view_base2& = &H363) _
-        OR (g_view_base& = &H1A6 AND g_view_base2& = &H364) THEN
+    IF (scan_x& = &H1A6 AND scan_y& = &H362) _
+        OR (scan_x& = &H1A5 AND scan_y& = &H363) _
+        OR (scan_x& = &H1A6 AND scan_y& = &H363) _
+        OR (scan_x& = &H1A7 AND scan_y& = &H363) _
+        OR (scan_x& = &H1A6 AND scan_y& = &H364) THEN
         h = &H100
         GOSUB refresh_view
         g_buf_b$(1, 2) = g_gm_equip$(1, 2)
-        g_far_cnt = g_far_cnt + 1
+        artifact_uses = artifact_uses + 1
         FOR k5 = 100 TO 3000 STEP 80
             SOUND k5, 1
         NEXT k5
-        IF g_far_cnt = 5 THEN
+        IF artifact_uses = 5 THEN
             h = &HD2
             i = &H1A6 - g_view_center_x + 1
             j = &H363 - g_view_center_y + 1
@@ -792,10 +792,10 @@ END IF
 h2 = INT(RND(1) * 2 + 1)
 IF h2 = 1 THEN fish$ = "FISH1.ITM"
 IF h2 = 2 THEN fish$ = "FISH2.ITM"
-g_item_name$ = "GREY.ITM"
+item_name$ = "GREY.ITM"
 init_ui_table
-IF g_dlg_resp$ = "Y" THEN
-    g_buf_a$(g_ui_a, g_ui_b) = fish$
+IF dialog_reply$ = "Y" THEN
+    g_buf_a$(ui_col, ui_row) = fish$
     SOUND 3000, .5
     show_hint_line
     IF h2 = 1 THEN PRINT "A trout!";
@@ -854,9 +854,9 @@ RETURN
 
 ' === 0x1F2F3: GOSUB redraw cell (i, j), putting h into it ===
 refresh_view:
-g_view_base& = i + g_view_center_x - 1
-g_view_base2& = j + g_view_center_y - 1
-p& = g_view_base& + (g_view_base2& - 1) * 1024
+scan_x& = i + g_view_center_x - 1
+scan_y& = j + g_view_center_y - 1
+p& = scan_x& + (scan_y& - 1) * 1024
 g_map(i, j) = h
 PUT #1, p&, h
 PUT (g_cell_x(i), g_cell_y(j)), g_tile(1, h), PSET

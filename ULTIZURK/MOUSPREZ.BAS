@@ -19,10 +19,10 @@ COMMON SHARED g_cell_y()             ' DGROUP:0136 - screen Y of cell
 COMMON SHARED g_tilemap()            ' DGROUP:036E - tileset tile table
 
 ' --- LONG cells ---
-COMMON SHARED g_screen_off&          ' DGROUP:0B76 - offset in the map file
-COMMON SHARED g_view_base&           ' DGROUP:0B7E
-COMMON SHARED g_view_base2&          ' DGROUP:0B82
-COMMON SHARED g_view_stride&         ' DGROUP:0B8E
+COMMON SHARED map_index&          ' DGROUP:0B76 - offset in the map file
+COMMON SHARED scan_x&           ' DGROUP:0B7E
+COMMON SHARED scan_y&          ' DGROUP:0B82
+COMMON SHARED map_offset&         ' DGROUP:0B8E
 
 ' --- scalars ---
 COMMON SHARED cursor_hit_y         ' DGROUP:039C
@@ -30,12 +30,12 @@ COMMON SHARED cursor_hit_x        ' DGROUP:039E
 COMMON SHARED cursor_y           ' DGROUP:03A0
 COMMON SHARED cursor_x          ' DGROUP:03A2
 COMMON SHARED view_cell_code         ' DGROUP:0B96 - cell code under cursor
-COMMON SHARED g_map_w                ' DGROUP:0BA0
-COMMON SHARED g_map_h                ' DGROUP:0BA2
+COMMON SHARED map_col                ' DGROUP:0BA0
+COMMON SHARED map_row                ' DGROUP:0BA2
 COMMON SHARED g_marker_frame_x       ' DGROUP:0BA4
 COMMON SHARED g_marker_frame_y       ' DGROUP:0BA6
-COMMON SHARED g_step_a               ' DGROUP:0BA8
-COMMON SHARED g_step_b               ' DGROUP:0BAA
+COMMON SHARED grid_col               ' DGROUP:0BA8
+COMMON SHARED grid_row               ' DGROUP:0BAA
 COMMON SHARED g_marker_code0         ' DGROUP:0BAC - cursor frame corners
 COMMON SHARED g_marker_code1         ' DGROUP:0BAE
 COMMON SHARED g_marker_code2         ' DGROUP:0BB0
@@ -87,19 +87,19 @@ IF cursor_shape = 1 THEN
         GOSUB delay_170ms
         GOTO mp_done
     END IF
-    g_step_b = 0
+    grid_row = 0
     g_view_center_x = g_view_center_x + 1
-    g_view_base& = g_view_center_x + 10
+    scan_x& = g_view_center_x + 10
     FOR i = 1 TO 10
         FOR j = 1 TO 11
             g_map(i, j) = g_map(i + 1, j)
         NEXT j
     NEXT i
-    FOR g_view_base2& = g_view_center_y TO g_view_center_y + 10
-        g_screen_off& = g_view_base& + (g_view_base2& - 1) * 1024
-        g_step_b = g_step_b + 1
-        GET #1, g_screen_off&, g_map(11, g_step_b)
-    NEXT g_view_base2&
+    FOR scan_y& = g_view_center_y TO g_view_center_y + 10
+        map_index& = scan_x& + (scan_y& - 1) * 1024
+        grid_row = grid_row + 1
+        GET #1, map_index&, g_map(11, grid_row)
+    NEXT scan_y&
     g_view_target_x = g_view_center_x + 5
     g_view_target_y = g_view_center_y + 5
     g_marker_code0 = &H69
@@ -123,19 +123,19 @@ IF cursor_shape = 2 THEN
         GOSUB delay_170ms
         GOTO mp_done
     END IF
-    g_step_b = 0
+    grid_row = 0
     g_view_center_x = g_view_center_x - 1
-    g_view_base& = g_view_center_x
+    scan_x& = g_view_center_x
     FOR i = 11 TO 2 STEP -1
         FOR j = 1 TO 11
             g_map(i, j) = g_map(i - 1, j)
         NEXT j
     NEXT i
-    FOR g_view_base2& = g_view_center_y TO g_view_center_y + 10
-        g_screen_off& = g_view_base& + (g_view_base2& - 1) * 1024
-        g_step_b = g_step_b + 1
-        GET #1, g_screen_off&, g_map(1, g_step_b)
-    NEXT g_view_base2&
+    FOR scan_y& = g_view_center_y TO g_view_center_y + 10
+        map_index& = scan_x& + (scan_y& - 1) * 1024
+        grid_row = grid_row + 1
+        GET #1, map_index&, g_map(1, grid_row)
+    NEXT scan_y&
     g_view_target_x = g_view_center_x + 5
     g_view_target_y = g_view_center_y + 5
     g_marker_code0 = &H49
@@ -159,19 +159,19 @@ IF cursor_shape = 3 THEN
         GOSUB delay_170ms
         GOTO mp_done
     END IF
-    g_step_a = 0
+    grid_col = 0
     g_view_center_y = g_view_center_y - 1
-    g_view_base2& = g_view_center_y
+    scan_y& = g_view_center_y
     FOR j = 11 TO 2 STEP -1
         FOR i = 1 TO 11
             g_map(i, j) = g_map(i, j - 1)
         NEXT i
     NEXT j
-    FOR g_view_base& = g_view_center_x TO g_view_center_x + 10
-        g_screen_off& = g_view_base& + (g_view_base2& - 1) * 1024
-        g_step_a = g_step_a + 1
-        GET #1, g_screen_off&, g_map(g_step_a, 1)
-    NEXT g_view_base&
+    FOR scan_x& = g_view_center_x TO g_view_center_x + 10
+        map_index& = scan_x& + (scan_y& - 1) * 1024
+        grid_col = grid_col + 1
+        GET #1, map_index&, g_map(grid_col, 1)
+    NEXT scan_x&
     g_view_target_x = g_view_center_x + 5
     g_view_target_y = g_view_center_y + 5
     g_marker_code0 = &H59
@@ -195,19 +195,19 @@ IF cursor_shape = 4 THEN
         GOSUB delay_170ms
         GOTO mp_done
     END IF
-    g_step_a = 0
+    grid_col = 0
     g_view_center_y = g_view_center_y + 1
-    g_view_base2& = g_view_center_y + 10
+    scan_y& = g_view_center_y + 10
     FOR j = 1 TO 10
         FOR i = 1 TO 11
             g_map(i, j) = g_map(i, j + 1)
         NEXT i
     NEXT j
-    FOR g_view_base& = g_view_center_x TO g_view_center_x + 10
-        g_screen_off& = g_view_base& + (g_view_base2& - 1) * 1024
-        g_step_a = g_step_a + 1
-        GET #1, g_screen_off&, g_map(g_step_a, 11)
-    NEXT g_view_base&
+    FOR scan_x& = g_view_center_x TO g_view_center_x + 10
+        map_index& = scan_x& + (scan_y& - 1) * 1024
+        grid_col = grid_col + 1
+        GET #1, map_index&, g_map(grid_col, 11)
+    NEXT scan_x&
     g_view_target_x = g_view_center_x + 5
     g_view_target_y = g_view_center_y + 5
     g_marker_code0 = &H59
@@ -230,32 +230,32 @@ IF cursor_shape = 5 THEN
         GOSUB delay_170ms
         GOTO mp_done
     END IF
-    g_step_a = 0
+    grid_col = 0
     g_view_center_y = g_view_center_y - 1
-    g_view_base2& = g_view_center_y
+    scan_y& = g_view_center_y
     FOR j = 11 TO 2 STEP -1
         FOR i = 1 TO 11
             g_map(i, j) = g_map(i, j - 1)
         NEXT i
     NEXT j
-    FOR g_view_base& = g_view_center_x TO g_view_center_x + 10
-        g_screen_off& = g_view_base& + (g_view_base2& - 1) * 1024
-        g_step_a = g_step_a + 1
-        GET #1, g_screen_off&, g_map(g_step_a, 1)
-    NEXT g_view_base&
-    g_step_b = 0
+    FOR scan_x& = g_view_center_x TO g_view_center_x + 10
+        map_index& = scan_x& + (scan_y& - 1) * 1024
+        grid_col = grid_col + 1
+        GET #1, map_index&, g_map(grid_col, 1)
+    NEXT scan_x&
+    grid_row = 0
     g_view_center_x = g_view_center_x - 1
-    g_view_base& = g_view_center_x
+    scan_x& = g_view_center_x
     FOR i = 11 TO 2 STEP -1
         FOR j = 1 TO 11
             g_map(i, j) = g_map(i - 1, j)
         NEXT j
     NEXT i
-    FOR g_view_base2& = g_view_center_y TO g_view_center_y + 10
-        g_screen_off& = g_view_base& + (g_view_base2& - 1) * 1024
-        g_step_b = g_step_b + 1
-        GET #1, g_screen_off&, g_map(1, g_step_b)
-    NEXT g_view_base2&
+    FOR scan_y& = g_view_center_y TO g_view_center_y + 10
+        map_index& = scan_x& + (scan_y& - 1) * 1024
+        grid_row = grid_row + 1
+        GET #1, map_index&, g_map(1, grid_row)
+    NEXT scan_y&
     g_view_target_x = g_view_center_x + 5
     g_view_target_y = g_view_center_y + 5
     g_marker_code0 = &H49
@@ -279,32 +279,32 @@ IF cursor_shape = 6 THEN
         GOSUB delay_170ms
         GOTO mp_done
     END IF
-    g_step_a = 0
+    grid_col = 0
     g_view_center_y = g_view_center_y - 1
-    g_view_base2& = g_view_center_y
+    scan_y& = g_view_center_y
     FOR j = 11 TO 2 STEP -1
         FOR i = 1 TO 11
             g_map(i, j) = g_map(i, j - 1)
         NEXT i
     NEXT j
-    FOR g_view_base& = g_view_center_x TO g_view_center_x + 10
-        g_screen_off& = g_view_base& + (g_view_base2& - 1) * 1024
-        g_step_a = g_step_a + 1
-        GET #1, g_screen_off&, g_map(g_step_a, 1)
-    NEXT g_view_base&
-    g_step_b = 0
+    FOR scan_x& = g_view_center_x TO g_view_center_x + 10
+        map_index& = scan_x& + (scan_y& - 1) * 1024
+        grid_col = grid_col + 1
+        GET #1, map_index&, g_map(grid_col, 1)
+    NEXT scan_x&
+    grid_row = 0
     g_view_center_x = g_view_center_x + 1
-    g_view_base& = g_view_center_x + 10
+    scan_x& = g_view_center_x + 10
     FOR i = 1 TO 10
         FOR j = 1 TO 11
             g_map(i, j) = g_map(i + 1, j)
         NEXT j
     NEXT i
-    FOR g_view_base2& = g_view_center_y TO g_view_center_y + 10
-        g_screen_off& = g_view_base& + (g_view_base2& - 1) * 1024
-        g_step_b = g_step_b + 1
-        GET #1, g_screen_off&, g_map(11, g_step_b)
-    NEXT g_view_base2&
+    FOR scan_y& = g_view_center_y TO g_view_center_y + 10
+        map_index& = scan_x& + (scan_y& - 1) * 1024
+        grid_row = grid_row + 1
+        GET #1, map_index&, g_map(11, grid_row)
+    NEXT scan_y&
     g_view_target_x = g_view_center_x + 5
     g_view_target_y = g_view_center_y + 5
     g_marker_code0 = &H69
@@ -328,32 +328,32 @@ IF cursor_shape = 7 THEN
         GOSUB delay_170ms
         GOTO mp_done
     END IF
-    g_step_b = 0
+    grid_row = 0
     g_view_center_x = g_view_center_x - 1
-    g_view_base& = g_view_center_x
+    scan_x& = g_view_center_x
     FOR i = 11 TO 2 STEP -1
         FOR j = 1 TO 11
             g_map(i, j) = g_map(i - 1, j)
         NEXT j
     NEXT i
-    FOR g_view_base2& = g_view_center_y TO g_view_center_y + 10
-        g_screen_off& = g_view_base& + (g_view_base2& - 1) * 1024
-        g_step_b = g_step_b + 1
-        GET #1, g_screen_off&, g_map(1, g_step_b)
-    NEXT g_view_base2&
-    g_step_a = 0
+    FOR scan_y& = g_view_center_y TO g_view_center_y + 10
+        map_index& = scan_x& + (scan_y& - 1) * 1024
+        grid_row = grid_row + 1
+        GET #1, map_index&, g_map(1, grid_row)
+    NEXT scan_y&
+    grid_col = 0
     g_view_center_y = g_view_center_y + 1
-    g_view_base2& = g_view_center_y + 10
+    scan_y& = g_view_center_y + 10
     FOR j = 1 TO 10
         FOR i = 1 TO 11
             g_map(i, j) = g_map(i, j + 1)
         NEXT i
     NEXT j
-    FOR g_view_base& = g_view_center_x TO g_view_center_x + 10
-        g_screen_off& = g_view_base& + (g_view_base2& - 1) * 1024
-        g_step_a = g_step_a + 1
-        GET #1, g_screen_off&, g_map(g_step_a, 11)
-    NEXT g_view_base&
+    FOR scan_x& = g_view_center_x TO g_view_center_x + 10
+        map_index& = scan_x& + (scan_y& - 1) * 1024
+        grid_col = grid_col + 1
+        GET #1, map_index&, g_map(grid_col, 11)
+    NEXT scan_x&
     g_view_target_x = g_view_center_x + 5
     g_view_target_y = g_view_center_y + 5
     g_marker_code0 = &H49
@@ -377,32 +377,32 @@ IF cursor_shape = 8 THEN
         GOSUB delay_170ms
         GOTO mp_done
     END IF
-    g_step_a = 0
+    grid_col = 0
     g_view_center_y = g_view_center_y + 1
-    g_view_base2& = g_view_center_y + 10
+    scan_y& = g_view_center_y + 10
     FOR j = 1 TO 10
         FOR i = 1 TO 11
             g_map(i, j) = g_map(i, j + 1)
         NEXT i
     NEXT j
-    FOR g_view_base& = g_view_center_x TO g_view_center_x + 10
-        g_screen_off& = g_view_base& + (g_view_base2& - 1) * 1024
-        g_step_a = g_step_a + 1
-        GET #1, g_screen_off&, g_map(g_step_a, 11)
-    NEXT g_view_base&
-    g_step_b = 0
+    FOR scan_x& = g_view_center_x TO g_view_center_x + 10
+        map_index& = scan_x& + (scan_y& - 1) * 1024
+        grid_col = grid_col + 1
+        GET #1, map_index&, g_map(grid_col, 11)
+    NEXT scan_x&
+    grid_row = 0
     g_view_center_x = g_view_center_x + 1
-    g_view_base& = g_view_center_x + 10
+    scan_x& = g_view_center_x + 10
     FOR i = 1 TO 10
         FOR j = 1 TO 11
             g_map(i, j) = g_map(i + 1, j)
         NEXT j
     NEXT i
-    FOR g_view_base2& = g_view_center_y TO g_view_center_y + 10
-        g_screen_off& = g_view_base& + (g_view_base2& - 1) * 1024
-        g_step_b = g_step_b + 1
-        GET #1, g_screen_off&, g_map(11, g_step_b)
-    NEXT g_view_base2&
+    FOR scan_y& = g_view_center_y TO g_view_center_y + 10
+        map_index& = scan_x& + (scan_y& - 1) * 1024
+        grid_row = grid_row + 1
+        GET #1, map_index&, g_map(11, grid_row)
+    NEXT scan_y&
     g_view_target_x = g_view_center_x + 5
     g_view_target_y = g_view_center_y + 5
     g_marker_code0 = &H69
@@ -461,13 +461,13 @@ RETURN
 
 ' ================= redraw all window cells =================
 scan_map_cells:
-FOR g_map_h = 1 TO 11
-    FOR g_map_w = 1 TO 11
-        IF g_map_w = 6 AND g_map_h = 6 THEN GOTO scan_next
-        PUT (g_cell_x(g_map_w), g_cell_y(g_map_h)), g_tile(1, g_map(g_map_w, g_map_h)), PSET
+FOR map_row = 1 TO 11
+    FOR map_col = 1 TO 11
+        IF map_col = 6 AND map_row = 6 THEN GOTO scan_next
+        PUT (g_cell_x(map_col), g_cell_y(map_row)), g_tile(1, g_map(map_col, map_row)), PSET
 scan_next:
-    NEXT g_map_w
-NEXT g_map_h
+    NEXT map_col
+NEXT map_row
 RETURN
 
 ' ================= cursor marker: buffer and drawing =================
@@ -524,12 +524,12 @@ RETURN
 
 ' ================= view mode 1: target mark =================
 redraw_mode1:
-g_view_base& = g_view_target_x
-g_view_base2& = g_view_target_y
-g_view_stride& = g_view_base& + (g_view_base2& - 1) * 1024
+scan_x& = g_view_target_x
+scan_y& = g_view_target_y
+map_offset& = scan_x& + (scan_y& - 1) * 1024
 cell_mark = 9
 PUT #1, p&, w
-PUT #1, g_view_stride&, cell_mark
+PUT #1, map_offset&, cell_mark
 IF cursor_shape = 1 THEN
     fx = 5
     fy = 6

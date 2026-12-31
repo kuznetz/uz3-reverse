@@ -59,11 +59,11 @@ COMMON SHARED g_view_center_y        ' DGROUP:0BDC
 COMMON SHARED g_view_cell_src_x      ' DGROUP:0BEA
 COMMON SHARED g_view_cell_src_y      ' DGROUP:0BEC
 COMMON SHARED step_frame_tile       ' DGROUP:0BF6
-COMMON SHARED g_win_copy_index       ' DGROUP:0C00
+COMMON SHARED strip_index       ' DGROUP:0C00
 COMMON SHARED attack_gm            ' DGROUP:0C02
 COMMON SHARED attack_losi          ' DGROUP:0C04
 COMMON SHARED g_monsters_active      ' DGROUP:0C08
-COMMON SHARED g_const_401            ' DGROUP:0C1C
+COMMON SHARED companion_cell            ' DGROUP:0C1C
 COMMON SHARED g_gm_mana              ' DGROUP:0C34 - "mana" (5 per spell)
 COMMON SHARED g_gm_kills             ' DGROUP:0C36
 COMMON SHARED gm_face              ' DGROUP:0C38 - panel state code
@@ -72,7 +72,7 @@ COMMON SHARED g_losi_kills           ' DGROUP:0C44
 COMMON SHARED losi_face            ' DGROUP:0C46 - dialog state
 COMMON SHARED g_gm_mana_max          ' DGROUP:0C4C - counter limit
 COMMON SHARED g_shot_frame           ' DGROUP:0C58
-COMMON SHARED g_write_seg_selector   ' DGROUP:39D5 - segment for es in PEEK/POKE
+COMMON SHARED unused_write_seg   ' DGROUP:39D5 - segment for es in PEEK/POKE
 COMMON SHARED kWalkCells          ' DGROUP:0A86 - list of cell codes (string)
 
 ' ============================================================ attack_main
@@ -568,36 +568,36 @@ GOTO done2
 
 melee_found:
 FOR qt = 1 TO 130
-    g_tile(qt, g_const_401) = g_move_tiles(qt, step_frame_tile)
+    g_tile(qt, companion_cell) = g_move_tiles(qt, step_frame_tile)
 NEXT qt
-g_win_copy_index = -1
-DEF SEG = VARSEG(g_tile(1, g_const_401))
+strip_index = -1
+DEF SEG = VARSEG(g_tile(1, companion_cell))
 FOR k = 3 TO 130
-    g_win_copy_index = g_win_copy_index + 2
-    strip_buf_a(g_win_copy_index) = PEEK(VARPTR(g_tile(k, g_const_401)))
-    strip_buf_a(g_win_copy_index + 1) = PEEK(VARPTR(g_tile(k, g_const_401)) + 1)
+    strip_index = strip_index + 2
+    strip_buf_a(strip_index) = PEEK(VARPTR(g_tile(k, companion_cell)))
+    strip_buf_a(strip_index + 1) = PEEK(VARPTR(g_tile(k, companion_cell)) + 1)
 NEXT k
-g_win_copy_index = -1
+strip_index = -1
 DEF SEG = VARSEG(g_tile(1, view_cell_code))
 FOR k = 3 TO 130
-    g_win_copy_index = g_win_copy_index + 2
-    strip_buf_b(g_win_copy_index) = PEEK(VARPTR(g_tile(k, view_cell_code)))
-    strip_buf_b(g_win_copy_index + 1) = PEEK(VARPTR(g_tile(k, view_cell_code)) + 1)
+    strip_index = strip_index + 2
+    strip_buf_b(strip_index) = PEEK(VARPTR(g_tile(k, view_cell_code)))
+    strip_buf_b(strip_index + 1) = PEEK(VARPTR(g_tile(k, view_cell_code)) + 1)
 NEXT k
 DEF SEG
 FOR k = 1 TO 256
     IF strip_buf_a(k) = &H53 THEN strip_buf_a(k) = strip_buf_b(k)
 NEXT k
 k = 2
-DEF SEG = VARSEG(g_tile(1, g_const_401))
-FOR g_win_copy_index = 1 TO 255 STEP 2
+DEF SEG = VARSEG(g_tile(1, companion_cell))
+FOR strip_index = 1 TO 255 STEP 2
     k = k + 1
-    POKE VARPTR(g_tile(k, g_const_401)), strip_buf_a(g_win_copy_index)
-    POKE VARPTR(g_tile(k, g_const_401)) + 1, strip_buf_a(g_win_copy_index + 1)
-NEXT g_win_copy_index
+    POKE VARPTR(g_tile(k, companion_cell)), strip_buf_a(strip_index)
+    POKE VARPTR(g_tile(k, companion_cell)) + 1, strip_buf_a(strip_index + 1)
+NEXT strip_index
 DEF SEG
-g_map(g_view_cell_src_x, g_view_cell_src_y) = g_const_401
-PUT (g_cell_x(g_view_cell_src_x), g_cell_y(g_view_cell_src_y)), g_tile(1, g_const_401), PSET
+g_map(g_view_cell_src_x, g_view_cell_src_y) = companion_cell
+PUT (g_cell_x(g_view_cell_src_x), g_cell_y(g_view_cell_src_y)), g_tile(1, companion_cell), PSET
 freq_scale = 16
 FOR i = 1 TO 2
     IF i = 1 THEN col = 121 ELSE col = 150

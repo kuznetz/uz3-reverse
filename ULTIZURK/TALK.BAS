@@ -20,8 +20,8 @@ DECLARE SUB set_graph_mode ()
 COMMON SHARED g_map()                ' DGROUP:007E - map 12x12 (2D)
 COMMON SHARED g_cell_x()             ' DGROUP:0108 - screen X of cell 11x11
 COMMON SHARED g_cell_y()             ' DGROUP:0136 - screen Y of cell 11x11
-COMMON SHARED g_pic_buf()            ' DGROUP:0692 - portrait data (1D, 1710 words)
-COMMON SHARED g_pal&()               ' DGROUP:0972 - LONG palette table (1D, 30)
+COMMON SHARED portrait_buf()            ' DGROUP:0692 - portrait data (1D, 1710 words)
+COMMON SHARED palette_long&()               ' DGROUP:0972 - LONG palette table (1D, 30)
 COMMON SHARED g_screen_tiles()       ' DGROUP:09A0 - PUT buffer (2D, 130x23)
 COMMON SHARED g_cell_scr_x()         ' DGROUP:09CE - screen X of cell (1D)
 COMMON SHARED g_cell_scr_y()         ' DGROUP:09FC - screen Y of cell (1D)
@@ -31,21 +31,21 @@ COMMON SHARED g_gm_equip$()          ' DGROUP:0B1A - inventory INVARMGM (2D, str
 COMMON SHARED g_losi_equip$()        ' DGROUP:0B48 - inventory INVARMLO (2D, strings)
 
 ' --- DGROUP strings ---
-COMMON SHARED g_dlg_resp$            ' DGROUP:0192 - answer "Y"/"N" (choice dialog)
-COMMON SHARED g_item_name$           ' DGROUP:0196 - item name for lookup
+COMMON SHARED dialog_reply$            ' DGROUP:0192 - answer "Y"/"N" (choice dialog)
+COMMON SHARED item_name$           ' DGROUP:0196 - item name for lookup
 
 ' --- scalars ---
-COMMON SHARED g_ui_a                 ' DGROUP:019A - receiver index
-COMMON SHARED g_ui_b                 ' DGROUP:019C - receiver index
+COMMON SHARED ui_col                 ' DGROUP:019A - receiver index
+COMMON SHARED ui_row                 ' DGROUP:019C - receiver index
 COMMON SHARED cursor_hit_y         ' DGROUP:039C
 COMMON SHARED cursor_hit_x        ' DGROUP:039E
 COMMON SHARED cursor_y           ' DGROUP:03A0
 COMMON SHARED cursor_x          ' DGROUP:03A2
-COMMON SHARED g_view_base&           ' DGROUP:0B7E - LONG
-COMMON SHARED g_view_base2&          ' DGROUP:0B82 - LONG
-COMMON SHARED g_view_stride&         ' DGROUP:0B8E - LONG
-COMMON SHARED g_step_a               ' DGROUP:0BA8
-COMMON SHARED g_step_b               ' DGROUP:0BAA
+COMMON SHARED scan_x&           ' DGROUP:0B7E - LONG
+COMMON SHARED scan_y&          ' DGROUP:0B82 - LONG
+COMMON SHARED map_offset&         ' DGROUP:0B8E - LONG
+COMMON SHARED grid_col               ' DGROUP:0BA8
+COMMON SHARED grid_row               ' DGROUP:0BAA
 COMMON SHARED cursor_shape         ' DGROUP:0BCC
 COMMON SHARED g_view_center_x        ' DGROUP:0BDA
 COMMON SHARED g_view_center_y        ' DGROUP:0BDC
@@ -76,12 +76,12 @@ COMMON SHARED g_losi_mana_max        ' DGROUP:0C54
 COMMON SHARED g_losi_hp_max          ' DGROUP:0C56
 COMMON SHARED dialog_scene_flag        ' DGROUP:0C5A
 COMMON SHARED g_dialog_active        ' DGROUP:0C5C
-COMMON SHARED g_timeout!             ' DGROUP:0C64 - SINGLE
-COMMON SHARED g_write_seg_selector   ' DGROUP:39D5
+COMMON SHARED gold!             ' DGROUP:0C64 - SINGLE
+COMMON SHARED unused_write_seg   ' DGROUP:39D5
 
 
 ' --- DATA: palette, person table, stats, goods, phrases ---
-' 70..79 - 30 palette LONGs (READ g_pal&), 80..106 - person table
+' 70..79 - 30 palette LONGs (READ palette_long&), 80..106 - person table
 ' (x, y, FACE, PER), 107..111 - hit_test stats rows, 112..124 -
 ' PER1 goods, 125..132 - PER2 goods, 133/134 - PER3/PER4 buyback,
 ' 135..159 - .TLK records (up to SUPEREND), 160..162 - PER8 food.
@@ -251,8 +251,8 @@ CLS
 IF m = 401 OR m = 272 OR g_dialog_active = 1 THEN GOTO have_pal
 RESTORE 70
 FOR i = 1 TO 30
-    READ g_pal&(i)
-    PALETTE i, g_pal&(i)
+    READ palette_long&(i)
+    PALETTE i, palette_long&(i)
 NEXT i
 have_pal:
 FOR i = 1 TO 200
@@ -329,10 +329,10 @@ t$ = t$ + ".TLK"
 CLOSE #2
 OPEN nm$ FOR RANDOM AS #2 LEN = 2
 FOR k = 1 TO 1710
-    GET #2, k, g_pic_buf(k)
+    GET #2, k, portrait_buf(k)
 NEXT k
 CLOSE #2
-PUT (127, 20), g_pic_buf(1), PSET
+PUT (127, 20), portrait_buf(1), PSET
 restart_list:
 rec = 1
 GOSUB draw_option_rows
@@ -340,25 +340,25 @@ CLOSE #2
 OPEN t$ FOR RANDOM AS #2 LEN = 242
 IF t$ = "PER21.TLK" AND g_gm_equip$(3, 1) = "ARMOR5.ITM" AND g_losi_equip$(3, 1) = "ARMOR5.ITM" THEN
     w$ = "INZORDAN"
-    g_view_base& = 350
-    g_view_base2& = 570
-    ga = g_view_base& - g_view_center_x + 1
-    gb = g_view_base2& - g_view_center_y + 1
-    g_view_stride& = g_view_base& + (g_view_base2& - 1) * 1024
+    scan_x& = 350
+    scan_y& = 570
+    ga = scan_x& - g_view_center_x + 1
+    gb = scan_y& - g_view_center_y + 1
+    map_offset& = scan_x& + (scan_y& - 1) * 1024
     v = 148
-    PUT #1, g_view_stride&, v
+    PUT #1, map_offset&, v
     g_map(ga, gb) = v
     GOTO word_ready
 END IF
 IF t$ = "PER49.TLK" AND g_gm_equip$(2, 1) = "HELM6.ITM" AND g_gm_equip$(3, 1) = "ARMOR6.ITM" AND g_gm_equip$(3, 2) = "SHEILD6.ITM" AND g_losi_equip$(2, 1) = "HELM6.ITM" AND g_losi_equip$(3, 1) = "ARMOR6.ITM" AND g_losi_equip$(3, 2) = "SHEILD6.ITM" THEN
     w$ = "INGRIZ"
-    g_view_base& = 570
-    g_view_base2& = 183
-    ga = g_view_base& - g_view_center_x + 1
-    gb = g_view_base2& - g_view_center_y + 1
-    g_view_stride& = g_view_base& + (g_view_base2& - 1) * 1024
+    scan_x& = 570
+    scan_y& = 183
+    ga = scan_x& - g_view_center_x + 1
+    gb = scan_y& - g_view_center_y + 1
+    map_offset& = scan_x& + (scan_y& - 1) * 1024
     v = 109
-    PUT #1, g_view_stride&, v
+    PUT #1, map_offset&, v
     g_map(ga, gb) = v
     GOTO word_ready
 END IF
@@ -374,37 +374,37 @@ FOR j = 1 TO 99
     READ f1$, f2$, f3$
     IF f1$ = "END" THEN GOTO rec_ready
     IF RIGHT$(f1$, 4) = ".ITM" THEN
-        g_item_name$ = f1$
+        item_name$ = f1$
         init_ui_table
-        IF g_dlg_resp$ = "Y" AND f2$ = "XXX" AND t$ = "PER45.TLK" THEN
-            g_buf_a$(g_ui_a, g_ui_b) = "GREY.ITM"
+        IF dialog_reply$ = "Y" AND f2$ = "XXX" AND t$ = "PER45.TLK" THEN
+            g_buf_a$(ui_col, ui_row) = "GREY.ITM"
             w$ = f3$
             cell = 41
             FOR yy& = 179 TO 181
                 FOR xx& = 780 TO 795
-                    g_view_stride& = (xx& - 1) * 1024 + yy&
-                    PUT #1, g_view_stride&, cell
+                    map_offset& = (xx& - 1) * 1024 + yy&
+                    PUT #1, map_offset&, cell
                 NEXT xx&
             NEXT yy&
-            g_step_b = 0
+            grid_row = 0
             FOR xx& = g_view_center_y TO g_view_center_y + 10
-                g_step_a = 0
-                g_step_b = g_step_b + 1
+                grid_col = 0
+                grid_row = grid_row + 1
                 FOR yy& = g_view_center_x TO g_view_center_x + 10
-                    g_step_a = g_step_a + 1
-                    g_view_stride& = (xx& - 1) * 1024 + yy&
-                    GET #1, g_view_stride&, g_map(g_step_a, g_step_b)
+                    grid_col = grid_col + 1
+                    map_offset& = (xx& - 1) * 1024 + yy&
+                    GET #1, map_offset&, g_map(grid_col, grid_row)
                 NEXT yy&
             NEXT xx&
             GOTO word_ready
         END IF
-        IF g_dlg_resp$ = "Y" AND f2$ = "XXX" THEN
-            g_buf_a$(g_ui_a, g_ui_b) = "GREY.ITM"
+        IF dialog_reply$ = "Y" AND f2$ = "XXX" THEN
+            g_buf_a$(ui_col, ui_row) = "GREY.ITM"
             w$ = f3$
             GOTO word_ready
         END IF
-        IF g_dlg_resp$ = "Y" AND f2$ <> "XXX" THEN
-            g_buf_a$(g_ui_a, g_ui_b) = f2$
+        IF dialog_reply$ = "Y" AND f2$ <> "XXX" THEN
+            g_buf_a$(ui_col, ui_row) = f2$
             w$ = f3$
             GOTO word_ready
         END IF
@@ -456,13 +456,13 @@ PRINT " to exit.";
 COLOR 130
 LOCATE 19, 2
 DO
-    save_pal& = g_pal&(5)
+    save_pal& = palette_long&(5)
     FOR ip = 5 TO 29
-        g_pal&(ip) = g_pal&(ip + 1)
+        palette_long&(ip) = palette_long&(ip + 1)
         num$ = MID$(t$, 4, 2)
         pict = VAL(num$)
-        IF pict < 50 THEN PALETTE ip, g_pal&(ip)
-        g_pal&(30) = save_pal&
+        IF pict < 50 THEN PALETTE ip, palette_long&(ip)
+        palette_long&(30) = save_pal&
         s$ = INKEY$
         IF LEN(s$) = 0 THEN GOTO key_next
         s$ = UCASE$(s$)
@@ -580,14 +580,14 @@ IF t$ = "PER13.TLK" AND w$ = "ADVANCE" THEN
     GOTO prompt_again
 END IF
 IF t$ = "PER5.TLK" AND w$ = "YES" THEN
-    g_item_name$ = "GREY.ITM"
+    item_name$ = "GREY.ITM"
     init_ui_table
-    IF g_dlg_resp$ = "N" THEN
+    IF dialog_reply$ = "N" THEN
         GOSUB draw_option_rows
         PRINT "Ya has too much stuff in yer pack.";
         GOTO prompt_again
     ELSE
-        g_buf_a$(g_ui_a, g_ui_b) = "SEEGAH.ITM"
+        g_buf_a$(ui_col, ui_row) = "SEEGAH.ITM"
         GOSUB draw_option_rows
         PRINT "Enjoy smokin' it.";
         SLEEP 2
@@ -595,28 +595,28 @@ IF t$ = "PER5.TLK" AND w$ = "YES" THEN
     END IF
 END IF
 IF t$ = "PER5.TLK" AND w$ = "WANT LOLLIPOP" THEN
-    g_item_name$ = "GREY.ITM"
+    item_name$ = "GREY.ITM"
     init_ui_table
-    IF g_dlg_resp$ = "N" THEN
+    IF dialog_reply$ = "N" THEN
         GOSUB draw_option_rows
         PRINT "Ya has too much stuff in yer pack.";
         GOTO prompt_again
     ELSE
-        g_buf_a$(g_ui_a, g_ui_b) = "LOLLIPOP.ITM"
+        g_buf_a$(ui_col, ui_row) = "LOLLIPOP.ITM"
         GOSUB draw_option_rows
         PRINT "Enjoy eatin' it.";
         GOTO prompt_again
     END IF
 END IF
 IF t$ = "PER5.TLK" AND w$ = "WANT CAP" THEN
-    g_item_name$ = "GREY.ITM"
+    item_name$ = "GREY.ITM"
     init_ui_table
-    IF g_dlg_resp$ = "N" THEN
+    IF dialog_reply$ = "N" THEN
         GOSUB draw_option_rows
         PRINT "Ya has too much stuff in yer pack.";
         GOTO prompt_again
     ELSE
-        g_buf_a$(g_ui_a, g_ui_b) = "JACKCAP.ITM"
+        g_buf_a$(ui_col, ui_row) = "JACKCAP.ITM"
         GOSUB draw_option_rows
         PRINT "Enjoy wearin' it.";
         GOTO prompt_again
@@ -625,12 +625,12 @@ END IF
 IF t$ = "PER9.TLK" AND (w$ = "GM" OR w$ = "SIREN" OR w$ = "LOSI" OR w$ = "SPAR") THEN
     GOSUB show_hint_timer
     IF w$ = "SPAR" THEN GOTO second_pass
-    IF g_timeout! < 100 THEN
+    IF gold! < 100 THEN
         GOSUB draw_option_rows
         PRINT "Hmm. Yer gold's a bit low.";
         GOTO prompt_again
     END IF
-    g_timeout! = g_timeout! - 100
+    gold! = gold! - 100
     SOUND 2000, 1
     SOUND 4000, 1
     GOSUB show_hint_timer
@@ -646,9 +646,9 @@ IF t$ = "PER9.TLK" AND (w$ = "GM" OR w$ = "SIREN" OR w$ = "LOSI" OR w$ = "SPAR")
     END IF
 END IF
 IF t$ = "PER8.TLK" AND w$ = "FOOD" THEN
-    g_item_name$ = "GREY.ITM"
+    item_name$ = "GREY.ITM"
     init_ui_table
-    IF g_dlg_resp$ = "N" THEN
+    IF dialog_reply$ = "N" THEN
         GOSUB draw_option_rows
         PRINT "Yer pack's kinda full.";
         GOTO prompt_again
@@ -657,7 +657,7 @@ IF t$ = "PER8.TLK" AND w$ = "FOOD" THEN
         FOR kk = 1 TO INT(RND(1) * 12 + 1)
             READ d$
         NEXT kk
-        g_buf_a$(g_ui_a, g_ui_b) = d$
+        g_buf_a$(ui_col, ui_row) = d$
         GOSUB draw_option_rows
         PRINT "There ye be. Enjoy!";
         GOTO prompt_again
@@ -676,24 +676,24 @@ IF (t$ = "PER1.TLK" OR t$ = "PER2.TLK") AND LEFT$(w$, 4) = "BUY " AND LEN(w$) > 
             GOTO prompt_again
         END IF
         IF f3$ = item$ THEN
-            IF g_timeout! < price THEN
+            IF gold! < price THEN
                 GOSUB draw_option_rows
                 PRINT "Ah, thou art too poor!";
                 GOTO prompt_again
             END IF
         END IF
-        IF f3$ = item$ AND g_timeout! >= price THEN
-            g_item_name$ = "GREY.ITM"
+        IF f3$ = item$ AND gold! >= price THEN
+            item_name$ = "GREY.ITM"
             init_ui_table
-            IF g_dlg_resp$ = "N" THEN
+            IF dialog_reply$ = "N" THEN
                 GOSUB draw_option_rows
                 PRINT "Hmm. Thy pack is too full!";
                 GOTO prompt_again
             END IF
-            g_timeout! = g_timeout! - price
+            gold! = gold! - price
             GOSUB show_hint_timer
             f4$ = f4$ + ".ITM"
-            g_buf_a$(g_ui_a, g_ui_b) = f4$
+            g_buf_a$(ui_col, ui_row) = f4$
             GOSUB draw_option_rows
             SOUND 4000, .1
             SOUND 3000, .1
@@ -722,16 +722,16 @@ IF (t$ = "PER1.TLK" OR t$ = "PER2.TLK" OR t$ = "PER3.TLK" OR t$ = "PER4.TLK") AN
             GOTO prompt_again
         END IF
         IF f3$ = item$ THEN
-            g_item_name$ = f4$
+            item_name$ = f4$
             init_ui_table
-            IF g_dlg_resp$ = "N" THEN
+            IF dialog_reply$ = "N" THEN
                 GOSUB draw_option_rows
                 PRINT "Thou does not have that!";
                 GOTO prompt_again
             END IF
             IF t$ = "PER3.TLK" THEN
-                g_timeout! = g_timeout! + price
-                g_buf_a$(g_ui_a, g_ui_b) = "GREY.ITM"
+                gold! = gold! + price
+                g_buf_a$(ui_col, ui_row) = "GREY.ITM"
                 GOSUB show_hint_timer
                 GOSUB draw_option_rows
                 SOUND 3000, .1
@@ -740,8 +740,8 @@ IF (t$ = "PER1.TLK" OR t$ = "PER2.TLK" OR t$ = "PER3.TLK" OR t$ = "PER4.TLK") AN
                 GOTO prompt_again
             END IF
             IF t$ = "PER4.TLK" THEN
-                g_timeout! = g_timeout! + price
-                g_buf_a$(g_ui_a, g_ui_b) = "GREY.ITM"
+                gold! = gold! + price
+                g_buf_a$(ui_col, ui_row) = "GREY.ITM"
                 GOSUB show_hint_timer
                 GOSUB draw_option_rows
                 SOUND 3000, .1
@@ -774,8 +774,8 @@ IF (t$ = "PER1.TLK" OR t$ = "PER2.TLK" OR t$ = "PER3.TLK" OR t$ = "PER4.TLK") AN
                 PRINT "Come back when yer sobre!";
                 GOTO prompt_again
             END IF
-            g_timeout! = g_timeout! + price / 5
-            g_buf_a$(g_ui_a, g_ui_b) = "GREY.ITM"
+            gold! = gold! + price / 5
+            g_buf_a$(ui_col, ui_row) = "GREY.ITM"
             GOSUB show_hint_timer
             GOSUB draw_option_rows
             SOUND 3000, .1
@@ -863,7 +863,7 @@ LOCATE 22, 1
 COLOR 52
 PRINT "Thy purse contains";
 COLOR 108
-PRINT g_timeout!;
+PRINT gold!;
 COLOR 52
 PRINT "gold.       ";
 RETURN

@@ -32,7 +32,7 @@ COMMON SHARED g_map()                ' DGROUP:007E - map 12x12 (2D)
 COMMON SHARED marker_buf()         ' DGROUP:00DA - cell buffer (1D, 256)
 COMMON SHARED g_cell_x()             ' DGROUP:0108 - screen X of cell (1D, 11)
 COMMON SHARED g_cell_y()             ' DGROUP:0136 - screen Y of cell (1D, 11)
-COMMON SHARED g_tiles_3()            ' DGROUP:01A2 - random tiles (2D 130x2)
+COMMON SHARED backdrop_tiles()            ' DGROUP:01A2 - random tiles (2D 130x2)
 COMMON SHARED g_tilemap()            ' DGROUP:036E - tileset tile table (2D)
 COMMON SHARED g_wx_a()               ' DGROUP:0778 - X of GM window cells (1D, 4)
 COMMON SHARED g_wy_a()               ' DGROUP:07A6 - Y of GM window cells (1D, 4)
@@ -44,12 +44,12 @@ COMMON SHARED g_wx_d()               ' DGROUP:088C - X of GM slots (1D, 3)
 COMMON SHARED g_wy_d()               ' DGROUP:08BA - Y of GM slots (1D, 3)
 COMMON SHARED g_wx_e()               ' DGROUP:08E8 - X of LO slots (1D, 3)
 COMMON SHARED g_wy_e()               ' DGROUP:0916 - Y of LO slots (1D, 3)
-COMMON SHARED g_tmp$()               ' DGROUP:0944 - swap buffer (2D, strings)
-COMMON SHARED g_pal&()               ' DGROUP:0972 - palette (1D, 30 LONG)
+COMMON SHARED tmp_item$()               ' DGROUP:0944 - swap buffer (2D, strings)
+COMMON SHARED palette_long&()               ' DGROUP:0972 - palette (1D, 30 LONG)
 COMMON SHARED g_screen_tiles()       ' DGROUP:09A0 - PUT buffer (2D 130x23)
 COMMON SHARED g_cell_scr_x()         ' DGROUP:09CE - screen X of cell (1D, 23)
 COMMON SHARED g_cell_scr_y()         ' DGROUP:09FC - screen Y of cell (1D, 23)
-COMMON SHARED g_sprite()             ' DGROUP:0A2A - item picture (2D 130x1)
+COMMON SHARED box_sprite()             ' DGROUP:0A2A - item picture (2D 130x1)
 COMMON SHARED palette_buffer()            ' DGROUP:0A58 - palette buffer (1D)
 COMMON SHARED g_invlo$()             ' DGROUP:0A90 - inventory INVLO (2D)
 COMMON SHARED g_buf_a$()             ' DGROUP:0ABE - inventory INVGM (2D)
@@ -59,21 +59,21 @@ COMMON SHARED g_losi_equip$()        ' DGROUP:0B48 - worn INVARMLO (2D)
 
 ' --- DGROUP strings ---
 COMMON SHARED kWalkCells          ' DGROUP:0A86 - list of cell codes
-COMMON SHARED g_clock$               ' DGROUP:03D4 - time string
-COMMON SHARED g_dlg_resp$            ' DGROUP:0192
-COMMON SHARED g_item_name$           ' DGROUP:0196
+COMMON SHARED clock_text$               ' DGROUP:03D4 - time string
+COMMON SHARED dialog_reply$            ' DGROUP:0192
+COMMON SHARED item_name$           ' DGROUP:0196
 
 ' --- scalars ---
-COMMON SHARED g_ui_a                 ' DGROUP:019A
-COMMON SHARED g_ui_b                 ' DGROUP:019C
+COMMON SHARED ui_col                 ' DGROUP:019A
+COMMON SHARED ui_row                 ' DGROUP:019C
 COMMON SHARED cursor_hit_y         ' DGROUP:039C
 COMMON SHARED cursor_hit_x        ' DGROUP:039E
 COMMON SHARED cursor_y           ' DGROUP:03A0
 COMMON SHARED cursor_x          ' DGROUP:03A2
-COMMON SHARED g_work_buf_3d2         ' DGROUP:03D2 - X of text block
-COMMON SHARED g_view_base&           ' DGROUP:0B7E
-COMMON SHARED g_view_base2&          ' DGROUP:0B82
-COMMON SHARED g_view_stride&         ' DGROUP:0B8E
+COMMON SHARED portrait_y         ' DGROUP:03D2 - X of text block
+COMMON SHARED scan_x&           ' DGROUP:0B7E
+COMMON SHARED scan_y&          ' DGROUP:0B82
+COMMON SHARED map_offset&         ' DGROUP:0B8E
 COMMON SHARED view_cell_code         ' DGROUP:0B96
 COMMON SHARED clock_minute           ' DGROUP:0B98
 COMMON SHARED clock_hour             ' DGROUP:0B9C
@@ -84,15 +84,15 @@ COMMON SHARED g_view_target_x        ' DGROUP:0BDE
 COMMON SHARED g_view_target_y        ' DGROUP:0BE0
 COMMON SHARED g_view_cell_src_x      ' DGROUP:0BEA
 COMMON SHARED g_view_cell_src_y      ' DGROUP:0BEC
-COMMON SHARED g_step_a               ' DGROUP:0BA8
-COMMON SHARED g_step_b               ' DGROUP:0BAA
+COMMON SHARED grid_col               ' DGROUP:0BA8
+COMMON SHARED grid_row               ' DGROUP:0BAA
 COMMON SHARED cursor_shape         ' DGROUP:0BCC
 COMMON SHARED monsters_unlocked    ' DGROUP:0BE4
 COMMON SHARED attack_gm            ' DGROUP:0C02
 COMMON SHARED attack_losi          ' DGROUP:0C04
 COMMON SHARED g_monsters_active      ' DGROUP:0C08
 COMMON SHARED raft_view        ' DGROUP:0C0E
-COMMON SHARED g_parse_flag           ' DGROUP:0C24
+COMMON SHARED box_available           ' DGROUP:0C24
 COMMON SHARED g_gm_ac                ' DGROUP:0C26 - GM defense total
 COMMON SHARED g_losi_ac              ' DGROUP:0C28 - LO defense total
 COMMON SHARED g_gm_str               ' DGROUP:0C2E
@@ -116,7 +116,7 @@ COMMON SHARED g_losi_mana_max        ' DGROUP:0C54
 COMMON SHARED g_losi_hp_max          ' DGROUP:0C56
 COMMON SHARED dialog_scene_flag        ' DGROUP:0C5A
 COMMON SHARED g_dialog_active        ' DGROUP:0C5C
-COMMON SHARED g_timeout!             ' DGROUP:0C64 - SINGLE, purse
+COMMON SHARED gold!             ' DGROUP:0C64 - SINGLE, purse
 
 ' --- DATA: armor/weapons/food ---
 ' 70..83 - item tables (defense/prices), 84..87 - food (15 records).
@@ -141,11 +141,11 @@ COMMON SHARED g_timeout!             ' DGROUP:0C64 - SINGLE, purse
 
 SUB inv_main
 ' === 0xEA66: soft sound on first entry ===
-IF g_parse_flag = 0 THEN SOUND 4000, .5
+IF box_available = 0 THEN SOUND 4000, .5
 
 ' === 0xEA7D: splash: random tiles of cells 1..14, tiles 15..21, 23 ===
 FOR i = 1 TO 14
-    PUT (g_cell_scr_x(i), g_cell_scr_y(i)), g_tiles_3(1, INT(RND(1) * 3)), PSET
+    PUT (g_cell_scr_x(i), g_cell_scr_y(i)), backdrop_tiles(1, INT(RND(1) * 3)), PSET
 NEXT i
 FOR i = 15 TO 21 STEP 2
     PUT (g_cell_scr_x(i), g_cell_scr_y(i)), g_screen_tiles(1, i), PSET
@@ -173,9 +173,9 @@ FOR jj = 1 TO 4
         ELSE
             OPEN f$ FOR RANDOM AS #7 LEN = 2
             FOR k = 1 TO 130
-                GET #7, k, g_sprite(k, 1)
+                GET #7, k, box_sprite(k, 1)
             NEXT k
-            PUT (g_wx_a(ii), g_wy_a(jj)), g_sprite(1, 1), PSET
+            PUT (g_wx_a(ii), g_wy_a(jj)), box_sprite(1, 1), PSET
         END IF
     NEXT ii
 NEXT jj
@@ -191,9 +191,9 @@ FOR jj = 1 TO 4
         ELSE
             OPEN f$ FOR RANDOM AS #8 LEN = 2
             FOR k = 1 TO 130
-                GET #8, k, g_sprite(k, 1)
+                GET #8, k, box_sprite(k, 1)
             NEXT k
-            PUT (g_wx_b(ii), g_wy_b(jj)), g_sprite(1, 1), PSET
+            PUT (g_wx_b(ii), g_wy_b(jj)), box_sprite(1, 1), PSET
         END IF
     NEXT ii
 NEXT jj
@@ -305,7 +305,7 @@ FOR j3 = 1 TO 4
 NEXT j3
 FOR j3 = 1 TO 3
     FOR i3 = 1 TO 3
-        IF g_parse_flag <> 1 THEN GOTO move_no_bo
+        IF box_available <> 1 THEN GOTO move_no_bo
         IF g_wx_c(i3) <= cursor_hit_x THEN
             IF g_wx_c(i3) + 17 >= cursor_hit_x THEN
                 IF g_wy_c(j3) <= cursor_hit_y THEN
@@ -365,7 +365,7 @@ FOR j4 = 1 TO 4
 NEXT j4
 FOR j4 = 1 TO 3
     FOR i4 = 1 TO 3
-        IF g_parse_flag = 1 AND g_wx_c(i4) <= cursor_hit_x AND g_wx_c(i4) + 17 >= cursor_hit_x AND g_wy_c(j4) <= cursor_hit_y AND g_wy_c(j4) + 17 >= cursor_hit_y AND LEFT$(g_invbox$(i4, j4), 4) = "GREY" AND v2 <> 0 THEN
+        IF box_available = 1 AND g_wx_c(i4) <= cursor_hit_x AND g_wx_c(i4) + 17 >= cursor_hit_x AND g_wy_c(j4) <= cursor_hit_y AND g_wy_c(j4) + 17 >= cursor_hit_y AND LEFT$(g_invbox$(i4, j4), 4) = "GREY" AND v2 <> 0 THEN
             s2$ = g_invbox$(i4, j4)
             t2$ = "BO"
             GOTO move_commit
@@ -388,28 +388,28 @@ CLOSE #7
 SOUND 3600, .5
 OPEN "GREY.ITM" FOR RANDOM AS #7 LEN = 2
 FOR k2 = 1 TO 130
-    GET #7, k2, g_sprite(k2, 1)
+    GET #7, k2, box_sprite(k2, 1)
 NEXT k2
 CLOSE #7
 IF t$ = "GM" THEN
     g_buf_a$(i3, j3) = "GREY.ITM"
-    PUT (g_wx_a(i3), g_wy_a(j3)), g_sprite(1, 1), PSET
+    PUT (g_wx_a(i3), g_wy_a(j3)), box_sprite(1, 1), PSET
 END IF
 IF t$ = "LO" THEN
     g_invlo$(i3, j3) = "GREY.ITM"
-    PUT (g_wx_b(i3), g_wy_b(j3)), g_sprite(1, 1), PSET
+    PUT (g_wx_b(i3), g_wy_b(j3)), box_sprite(1, 1), PSET
 END IF
 IF t$ = "BO" THEN
     g_invbox$(i3, j3) = "GREY.ITM"
-    PUT (g_wx_c(i3), g_wy_c(j3)), g_sprite(1, 1), PSET
+    PUT (g_wx_c(i3), g_wy_c(j3)), box_sprite(1, 1), PSET
 END IF
 IF t2$ = "GM" THEN
     IF s$ = "COIN1.ITM" OR s$ = "NUG1.ITM" OR s$ = "BAR1.ITM" THEN
         g_buf_a$(i4, j4) = "GREY.ITM"
-        PUT (g_wx_a(i4), g_wy_a(j4)), g_sprite(1, 1), PSET
-        IF s$ = "COIN1.ITM" THEN g_timeout! = g_timeout! + 1
-        IF s$ = "NUG1.ITM" THEN g_timeout! = g_timeout! + 10
-        IF s$ = "BAR1.ITM" THEN g_timeout! = g_timeout! + 100
+        PUT (g_wx_a(i4), g_wy_a(j4)), box_sprite(1, 1), PSET
+        IF s$ = "COIN1.ITM" THEN gold! = gold! + 1
+        IF s$ = "NUG1.ITM" THEN gold! = gold! + 10
+        IF s$ = "BAR1.ITM" THEN gold! = gold! + 100
         GOSUB print_hint_line
         COLOR 19
         PRINT "I'll add this to our purse.";
@@ -419,10 +419,10 @@ END IF
 IF t2$ = "LO" THEN
     IF s$ = "COIN1.ITM" OR s$ = "NUG1.ITM" OR s$ = "BAR1.ITM" THEN
         g_invlo$(i4, j4) = "GREY.ITM"
-        PUT (g_wx_b(i4), g_wy_b(j4)), g_sprite(1, 1), PSET
-        IF s$ = "COIN1.ITM" THEN g_timeout! = g_timeout! + 1
-        IF s$ = "NUG1.ITM" THEN g_timeout! = g_timeout! + 10
-        IF s$ = "BAR1.ITM" THEN g_timeout! = g_timeout! + 100
+        PUT (g_wx_b(i4), g_wy_b(j4)), box_sprite(1, 1), PSET
+        IF s$ = "COIN1.ITM" THEN gold! = gold! + 1
+        IF s$ = "NUG1.ITM" THEN gold! = gold! + 10
+        IF s$ = "BAR1.ITM" THEN gold! = gold! + 100
         GOSUB print_hint_line
         COLOR 200
         PRINT "I'll add this to our purse.";
@@ -431,20 +431,20 @@ IF t2$ = "LO" THEN
 END IF
 OPEN s$ FOR RANDOM AS #7 LEN = 2
 FOR k2 = 1 TO 130
-    GET #7, k2, g_sprite(k2, 1)
+    GET #7, k2, box_sprite(k2, 1)
 NEXT k2
 CLOSE #7
 IF t2$ = "GM" THEN
     g_buf_a$(i4, j4) = s$
-    PUT (g_wx_a(i4), g_wy_a(j4)), g_sprite(1, 1), PSET
+    PUT (g_wx_a(i4), g_wy_a(j4)), box_sprite(1, 1), PSET
 END IF
 IF t2$ = "LO" THEN
     g_invlo$(i4, j4) = s$
-    PUT (g_wx_b(i4), g_wy_b(j4)), g_sprite(1, 1), PSET
+    PUT (g_wx_b(i4), g_wy_b(j4)), box_sprite(1, 1), PSET
 END IF
 IF t2$ = "BO" THEN
     g_invbox$(i4, j4) = s$
-    PUT (g_wx_c(i4), g_wy_c(j4)), g_sprite(1, 1), PSET
+    PUT (g_wx_c(i4), g_wy_c(j4)), box_sprite(1, 1), PSET
 END IF
 GOSUB print_hint_line
 move_done:
@@ -531,7 +531,7 @@ END IF
 IF t$ = "GM" THEN
     FOR ii = g_wx_a(1) - 5 TO g_wx_a(4) + 5 STEP 16
         FOR jj = g_wy_a(1) - 5 TO g_wy_a(4) + 5 STEP 16
-            PUT (ii, jj), g_tiles_3(1, INT(RND(1) * 3)), PSET
+            PUT (ii, jj), backdrop_tiles(1, INT(RND(1) * 3)), PSET
         NEXT jj
     NEXT ii
     LINE (g_wx_d(1) - 2, g_wy_d(1) - 2)-(g_wx_d(3) + 18, g_wy_d(3) + 18), 108, B
@@ -542,7 +542,7 @@ END IF
 IF t$ = "LO" THEN
     FOR ii = g_wx_b(1) - 5 TO g_wx_b(4) + 5 STEP 16
         FOR jj = g_wy_b(1) - 5 TO g_wy_b(4) + 5 STEP 16
-            PUT (ii, jj), g_tiles_3(1, INT(RND(1) * 3)), PSET
+            PUT (ii, jj), backdrop_tiles(1, INT(RND(1) * 3)), PSET
         NEXT jj
     NEXT ii
     LINE (g_wx_e(1) - 2, g_wy_e(1) - 2)-(g_wx_e(3) + 18, g_wy_e(3) + 18), 108, B
@@ -558,19 +558,19 @@ FOR jj = 1 TO 3
             CLOSE #7
             OPEN g_gm_equip$(ii, jj) FOR RANDOM AS #7 LEN = 2
             FOR k2 = 1 TO 130
-                GET #7, k2, g_sprite(k2, 1)
+                GET #7, k2, box_sprite(k2, 1)
             NEXT k2
             CLOSE #7
-            PUT (g_wx_d(ii), g_wy_d(jj)), g_sprite(1, 1), PSET
+            PUT (g_wx_d(ii), g_wy_d(jj)), box_sprite(1, 1), PSET
         END IF
         IF t$ = "LO" THEN
             CLOSE #7
             OPEN g_losi_equip$(ii, jj) FOR RANDOM AS #7 LEN = 2
             FOR k2 = 1 TO 130
-                GET #7, k2, g_sprite(k2, 1)
+                GET #7, k2, box_sprite(k2, 1)
             NEXT k2
             CLOSE #7
-            PUT (g_wx_e(ii), g_wy_e(jj)), g_sprite(1, 1), PSET
+            PUT (g_wx_e(ii), g_wy_e(jj)), box_sprite(1, 1), PSET
         END IF
     NEXT ii
 NEXT jj
@@ -620,7 +620,7 @@ FOR j3 = 1 TO 3
                                 FOR b = 1 TO 3
                                     FOR a = 1 TO 3
                                         IF g_gm_equip$(i3, j3) = "GREY.ITM" AND a = i3 AND b = j3 THEN
-                                            g_gm_equip$(i3, j3) = g_tmp$(a, b)
+                                            g_gm_equip$(i3, j3) = tmp_item$(a, b)
                                             msg$ = "GREY"
                                         END IF
                                     NEXT a
@@ -628,7 +628,7 @@ FOR j3 = 1 TO 3
                                 nam$ = g_buf_a$(x, y)
                                 FOR b = 1 TO 3
                                     FOR a = 1 TO 3
-                                        IF g_tmp$(a, b) = nam$ THEN
+                                        IF tmp_item$(a, b) = nam$ THEN
                                             g_buf_a$(x, y) = "GREY.ITM"
                                         END IF
                                     NEXT a
@@ -664,7 +664,7 @@ FOR j3 = 1 TO 3
                                 FOR b = 1 TO 3
                                     FOR a = 1 TO 3
                                         IF g_losi_equip$(i3, j3) = "GREY.ITM" AND a = i3 AND b = j3 THEN
-                                            g_losi_equip$(i3, j3) = g_tmp$(a, b)
+                                            g_losi_equip$(i3, j3) = tmp_item$(a, b)
                                             msg$ = "GREY"
                                         END IF
                                     NEXT a
@@ -672,7 +672,7 @@ FOR j3 = 1 TO 3
                                 nam$ = g_invlo$(x, y)
                                 FOR b = 1 TO 3
                                     FOR a = 1 TO 3
-                                        IF g_tmp$(a, b) = nam$ THEN
+                                        IF tmp_item$(a, b) = nam$ THEN
                                             g_invlo$(x, y) = "GREY.ITM"
                                         END IF
                                     NEXT a
@@ -705,10 +705,10 @@ IF w$ = "GM" THEN
     CLOSE #7
     OPEN g_gm_equip$(i3, j3) FOR RANDOM AS #7 LEN = 2
     FOR k2 = 1 TO 130
-        GET #7, k2, g_sprite(k2, 1)
+        GET #7, k2, box_sprite(k2, 1)
     NEXT k2
     CLOSE #7
-    PUT (g_wx_d(i3), g_wy_d(j3)), g_sprite(1, 1), PSET
+    PUT (g_wx_d(i3), g_wy_d(j3)), box_sprite(1, 1), PSET
     GOSUB print_hint_line
     COLOR 15
     IF LEN(msg$) = 0 THEN PRINT "Fits me well!";
@@ -726,10 +726,10 @@ IF w$ = "LO" THEN
     CLOSE #7
     OPEN g_losi_equip$(i3, j3) FOR RANDOM AS #7 LEN = 2
     FOR k2 = 1 TO 130
-        GET #7, k2, g_sprite(k2, 1)
+        GET #7, k2, box_sprite(k2, 1)
     NEXT k2
     CLOSE #7
-    PUT (g_wx_e(i3), g_wy_e(j3)), g_sprite(1, 1), PSET
+    PUT (g_wx_e(i3), g_wy_e(j3)), box_sprite(1, 1), PSET
     GOSUB print_hint_line
     COLOR 200
     IF f! = 0 AND LEN(msg$) = 0 THEN PRINT "Fits me well!";
@@ -889,7 +889,7 @@ tent_ok:
             GOSUB print_hint_line
             COLOR 138
             PRINT "Sleeping... ";
-            PRINT g_clock$;
+            PRINT clock_text$;
             PRINT "  ";
             update_clock_line
             update_clock_line
@@ -966,7 +966,7 @@ IF s$ = "PWATCH.ITM" THEN
     update_clock_text
     GOSUB print_hint_line
     PRINT "The time is: ";
-    PRINT g_clock$;
+    PRINT clock_text$;
     PRINT "  ";
     update_clock_line
     PUT (g_cell_scr_x(17), g_cell_scr_y(17)), g_screen_tiles(1, 17), PSET
@@ -1077,7 +1077,7 @@ FOR j4 = 1 TO 4
 NEXT j4
 FOR j4 = 1 TO 3
     FOR i4 = 1 TO 3
-        IF (v2 OR v3) AND g_parse_flag = 1 AND g_wx_c(i4) <= cursor_hit_x AND g_wx_c(i4) + 17 >= cursor_hit_x AND g_wy_c(j4) <= cursor_hit_y AND g_wy_c(j4) + 17 >= cursor_hit_y THEN
+        IF (v2 OR v3) AND box_available = 1 AND g_wx_c(i4) <= cursor_hit_x AND g_wx_c(i4) + 17 >= cursor_hit_x AND g_wy_c(j4) <= cursor_hit_y AND g_wy_c(j4) + 17 >= cursor_hit_y THEN
             s3$ = g_invbox$(i4, j4)
             GOTO take_found
         END IF
@@ -1134,12 +1134,12 @@ GOTO menu_loop
 ' === 0x12ADD: click on map object ===
 map_object:
 PUT (g_cell_scr_x(17), g_cell_scr_y(17)), g_screen_tiles(1, 17), PSET
-IF g_parse_flag = 1 THEN parse_option_tokens
-g_view_base& = gx + g_view_center_x - 1
-g_view_base2& = gy + g_view_center_y - 1
+IF box_available = 1 THEN parse_option_tokens
+scan_x& = gx + g_view_center_x - 1
+scan_y& = gy + g_view_center_y - 1
 zz = 0
 prepare_view_bases
-g_parse_flag = 1
+box_available = 1
 update_clock_line
 GOSUB print_hint_line
 GOTO menu_loop
@@ -1185,20 +1185,20 @@ NEXT i
 armor_list_done:
 IF g_gm_equip$(1, 1) = "FUNNY.ITM" THEN attack_gm = attack_gm + 10
 IF g_losi_equip$(1, 1) = "FUNNY.ITM" THEN attack_losi = attack_losi + 10
-IF g_parse_flag = 1 THEN
+IF box_available = 1 THEN
     scan_map_cells
-    g_parse_flag = 0
+    box_available = 0
     parse_option_tokens
 END IF
 SOUND 4000, .5
 FOR ii = g_wx_a(1) - 5 TO g_wx_a(4) + 5 STEP 16
     FOR jj = g_wy_a(1) - 5 TO g_wy_a(4) + 5 STEP 16
-        PUT (ii, jj), g_tiles_3(1, INT(RND(1) * 3)), PSET
+        PUT (ii, jj), backdrop_tiles(1, INT(RND(1) * 3)), PSET
     NEXT jj
 NEXT ii
 FOR ii = g_wx_b(1) - 5 TO g_wx_b(4) + 5 STEP 16
     FOR jj = g_wy_b(1) - 5 TO g_wy_b(4) + 5 STEP 16
-        PUT (ii, jj), g_tiles_3(1, INT(RND(1) * 3)), PSET
+        PUT (ii, jj), backdrop_tiles(1, INT(RND(1) * 3)), PSET
     NEXT jj
 NEXT ii
 IF g_losi_hp >= &H28 THEN losi_face = 1
@@ -1207,18 +1207,18 @@ IF g_losi_hp < &H19 THEN losi_face = 4
 IF g_losi_hp < &HF THEN losi_face = 5
 IF g_losi_hp <= 0 THEN losi_face = 6
 shift_text_block_back
-LINE (237, g_work_buf_3d2)-(294, g_work_buf_3d2 + 62), 111, B
-LINE (236, g_work_buf_3d2 - 1)-(295, g_work_buf_3d2 + 63), 109, B
-LINE (235, g_work_buf_3d2 - 2)-(296, g_work_buf_3d2 + 64), 111, B
+LINE (237, portrait_y)-(294, portrait_y + 62), 111, B
+LINE (236, portrait_y - 1)-(295, portrait_y + 63), 109, B
+LINE (235, portrait_y - 2)-(296, portrait_y + 64), 111, B
 IF g_gm_hp >= &H28 THEN gm_face = 1
 IF g_gm_hp < &H28 THEN gm_face = 3
 IF g_gm_hp < &H19 THEN gm_face = 4
 IF g_gm_hp < &HF THEN gm_face = 5
 IF g_gm_hp <= 0 THEN gm_face = 6
 shift_text_block_fwd
-LINE (237, g_work_buf_3d2)-(294, g_work_buf_3d2 + 62), 111, B
-LINE (236, g_work_buf_3d2 - 1)-(295, g_work_buf_3d2 + 63), 109, B
-LINE (235, g_work_buf_3d2 - 2)-(296, g_work_buf_3d2 + 64), 111, B
+LINE (237, portrait_y)-(294, portrait_y + 62), 111, B
+LINE (236, portrait_y - 1)-(295, portrait_y + 63), 109, B
+LINE (235, portrait_y - 2)-(296, portrait_y + 64), 111, B
 IF g_gm_hp >= g_gm_hp_max THEN g_gm_hp = g_gm_hp_max
 IF g_losi_hp >= g_losi_hp_max THEN g_losi_hp = g_losi_hp_max
 FOR i = 1 TO 5 STEP 2

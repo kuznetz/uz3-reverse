@@ -18,15 +18,15 @@ COMMON SHARED g_tile()               ' DGROUP:0050 - tiles 130x480 (2D)
 COMMON SHARED g_map()                ' DGROUP:007E - cell map 12x12 (2D)
 COMMON SHARED g_cell_x()             ' DGROUP:0108 - screen X of cell
 COMMON SHARED g_cell_y()             ' DGROUP:0136 - screen Y of cell
-COMMON SHARED g_mon1()               ' DGROUP:040E - sprites of kind 1 (130x8)
-COMMON SHARED g_mon2()               ' DGROUP:043C - sprites of kind 2 (130x8)
-COMMON SHARED g_mon3()               ' DGROUP:046A - sprites of kind 3 (130x8)
-COMMON SHARED g_mon4()               ' DGROUP:0498 - sprites of kind 4 (130x8)
-COMMON SHARED g_mon5()               ' DGROUP:04C6 - sprites of kind 5 (130x8)
-COMMON SHARED g_mon6()               ' DGROUP:04F4 - sprites of kind 6 (130x8)
-COMMON SHARED g_mon7()               ' DGROUP:0522 - sprites of kind 7 (130x8)
-COMMON SHARED g_mon8()               ' DGROUP:0550 - sprites of kind 8 (130x8)
-COMMON SHARED g_mon9()               ' DGROUP:057E - sprites of kind 9 (130x8)
+COMMON SHARED monster_sprite1()               ' DGROUP:040E - sprites of kind 1 (130x8)
+COMMON SHARED monster_sprite2()               ' DGROUP:043C - sprites of kind 2 (130x8)
+COMMON SHARED monster_sprite3()               ' DGROUP:046A - sprites of kind 3 (130x8)
+COMMON SHARED monster_sprite4()               ' DGROUP:0498 - sprites of kind 4 (130x8)
+COMMON SHARED monster_sprite5()               ' DGROUP:04C6 - sprites of kind 5 (130x8)
+COMMON SHARED monster_sprite6()               ' DGROUP:04F4 - sprites of kind 6 (130x8)
+COMMON SHARED monster_sprite7()               ' DGROUP:0522 - sprites of kind 7 (130x8)
+COMMON SHARED monster_sprite8()               ' DGROUP:0550 - sprites of kind 8 (130x8)
+COMMON SHARED monster_sprite9()               ' DGROUP:057E - sprites of kind 9 (130x8)
 COMMON SHARED world_x()              ' DGROUP:05AC - screen X of monster p
 COMMON SHARED world_y()              ' DGROUP:05DA - screen Y of monster p
 COMMON SHARED g_mon_hp()             ' DGROUP:0608 - HP of monster p
@@ -42,7 +42,7 @@ COMMON SHARED g_view_center_y        ' DGROUP:0BDC
 COMMON SHARED g_view_target_x        ' DGROUP:0BDE
 COMMON SHARED g_view_target_y        ' DGROUP:0BE0
 COMMON SHARED monsters_unlocked    ' DGROUP:0BE4
-COMMON SHARED g_win_copy_index       ' DGROUP:0C00
+COMMON SHARED strip_index       ' DGROUP:0C00
 COMMON SHARED g_monsters_active      ' DGROUP:0C08
 COMMON SHARED flee_timer           ' DGROUP:0C0A - batch flee_timer
 COMMON SHARED batch_size           ' DGROUP:0C0C - number of creatures in batch
@@ -138,9 +138,9 @@ FOR p = 1 TO batch_size
     r = INT(RND(1) * 8) + 1
     FOR j = 1 TO 8
         FOR i = 1 TO 130
-            IF g_mon_kind(p) = 1 THEN g_tile(i, j + bs) = g_mon1(i, j)
-            IF g_mon_kind(p) = 2 THEN g_tile(i, j + bs) = g_mon2(i, j)
-            IF g_mon_kind(p) = 3 THEN g_tile(i, j + bs) = g_mon3(i, j)
+            IF g_mon_kind(p) = 1 THEN g_tile(i, j + bs) = monster_sprite1(i, j)
+            IF g_mon_kind(p) = 2 THEN g_tile(i, j + bs) = monster_sprite2(i, j)
+            IF g_mon_kind(p) = 3 THEN g_tile(i, j + bs) = monster_sprite3(i, j)
         NEXT i
     NEXT j
 NEXT p
@@ -191,9 +191,9 @@ FOR p = 1 TO batch_size
     r = INT(RND(1) * 8) + 1
     FOR j = 1 TO 8
         FOR i = 1 TO 130
-            IF g_mon_kind(p) = 5 THEN g_tile(i, j + bs) = g_mon5(i, j)
-            IF g_mon_kind(p) = 6 THEN g_tile(i, j + bs) = g_mon6(i, j)
-            IF g_mon_kind(p) = 7 THEN g_tile(i, j + bs) = g_mon7(i, j)
+            IF g_mon_kind(p) = 5 THEN g_tile(i, j + bs) = monster_sprite5(i, j)
+            IF g_mon_kind(p) = 6 THEN g_tile(i, j + bs) = monster_sprite6(i, j)
+            IF g_mon_kind(p) = 7 THEN g_tile(i, j + bs) = monster_sprite7(i, j)
         NEXT i
     NEXT j
 NEXT p
@@ -233,7 +233,7 @@ FOR p = 1 TO batch_size
     r = INT(RND(1) * 8) + 1
     FOR j = 1 TO 8
         FOR i = 1 TO 130
-            IF g_mon_kind(p) = 4 THEN g_tile(i, j + bs) = g_mon4(i, j)
+            IF g_mon_kind(p) = 4 THEN g_tile(i, j + bs) = monster_sprite4(i, j)
         NEXT i
     NEXT j
 NEXT p
@@ -273,7 +273,7 @@ FOR p = 1 TO batch_size
     r = INT(RND(1) * 8) + 1
     FOR j = 1 TO 8
         FOR i = 1 TO 130
-            IF g_mon_kind(p) = 8 THEN g_tile(i, j + bs) = g_mon8(i, j)
+            IF g_mon_kind(p) = 8 THEN g_tile(i, j + bs) = monster_sprite8(i, j)
         NEXT i
     NEXT j
 NEXT p
@@ -313,7 +313,7 @@ FOR p = 1 TO batch_size
     r = INT(RND(1) * 8) + 1
     FOR j = 1 TO 8
         FOR i = 1 TO 130
-            IF g_mon_kind(p) = 9 THEN g_tile(i, j + bs) = g_mon9(i, j)
+            IF g_mon_kind(p) = 9 THEN g_tile(i, j + bs) = monster_sprite9(i, j)
         NEXT i
     NEXT j
 NEXT p
@@ -346,19 +346,19 @@ GOTO done
 ' replaces color &H53 with bytes of the w cell column, writes the result into
 ' g_tile(3..130, p + &H19A) via POKE.
 copy_window_cells:
-g_win_copy_index = -1
+strip_index = -1
 DEF SEG = VARSEG(g_tile(1, r + bs))
 FOR i = 3 TO 130
-    g_win_copy_index = g_win_copy_index + 2
-    strip_buf_a(g_win_copy_index) = PEEK(VARPTR(g_tile(i, r + bs)))
-    strip_buf_a(g_win_copy_index + 1) = PEEK(VARPTR(g_tile(i, r + bs)) + 1)
+    strip_index = strip_index + 2
+    strip_buf_a(strip_index) = PEEK(VARPTR(g_tile(i, r + bs)))
+    strip_buf_a(strip_index + 1) = PEEK(VARPTR(g_tile(i, r + bs)) + 1)
 NEXT i
-g_win_copy_index = -1
+strip_index = -1
 DEF SEG = VARSEG(g_tile(1, w))
 FOR i = 3 TO 130
-    g_win_copy_index = g_win_copy_index + 2
-    strip_buf_b(g_win_copy_index) = PEEK(VARPTR(g_tile(i, w)))
-    strip_buf_b(g_win_copy_index + 1) = PEEK(VARPTR(g_tile(i, w)) + 1)
+    strip_index = strip_index + 2
+    strip_buf_b(strip_index) = PEEK(VARPTR(g_tile(i, w)))
+    strip_buf_b(strip_index + 1) = PEEK(VARPTR(g_tile(i, w)) + 1)
 NEXT i
 DEF SEG
 FOR k = 1 TO 256
@@ -366,11 +366,11 @@ FOR k = 1 TO 256
 NEXT k
 k = 2
 DEF SEG = VARSEG(g_tile(1, p + &H19A))
-FOR g_win_copy_index = 1 TO 255 STEP 2
+FOR strip_index = 1 TO 255 STEP 2
     k = k + 1
-    POKE VARPTR(g_tile(k, r + bs)), strip_buf_a(g_win_copy_index)
-    POKE VARPTR(g_tile(k, r + bs)) + 1, strip_buf_a(g_win_copy_index + 1)
-NEXT g_win_copy_index
+    POKE VARPTR(g_tile(k, r + bs)), strip_buf_a(strip_index)
+    POKE VARPTR(g_tile(k, r + bs)) + 1, strip_buf_a(strip_index + 1)
+NEXT strip_index
 DEF SEG
 RETURN
 
