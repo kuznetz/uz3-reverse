@@ -26,8 +26,8 @@ DECLARE SUB redraw_status_window ()
 DECLARE SUB clear_window_clock ()
 DECLARE SUB init_ui_table ()
 DECLARE SUB set_graph_mode ()
-DECLARE SUB update_view_sizes ()
-DECLARE SUB anim_phase_key_2ef9 ()
+DECLARE SUB update_accent_colors ()
+DECLARE SUB update_clock_text ()
 DECLARE SUB anim_step_key_2efe ()
 DECLARE SUB anim_tick ()
 DECLARE SUB scan_map_cells ()
@@ -62,7 +62,7 @@ DECLARE SUB recalc_view_on_scroll ()
 DECLARE SUB pause_and_menu ()
 DECLARE SUB switch_view_mode ()
 DECLARE SUB handle_key_2eff ()
-DECLARE SUB fatal_exit ()
+DECLARE SUB cell_anim_tick ()
 DECLARE SUB empty_stub ()
 
 ' --- SUBs of other modules called from GAME ---
@@ -89,7 +89,7 @@ RANDOMIZE TIMER                                        ' B$TIMR -> double -> B$R
 
 ' --- op. 7..26: DIM SHARED (61 descriptors, order = B$DDIM order) ---
 ' Grouping follows /E records: one operator - several arrays.
-DIM SHARED g_tile(130, 480), g_map(11, 11), g_cell_x(11), g_cell_y(11), g_marker_buf(256)
+DIM SHARED g_tile(130, 480), g_map(11, 11), g_cell_x(11), g_cell_y(11), marker_buf(256)
 DIM SHARED g_marker_buf2(256)
 DIM SHARED g_tiles_3(130, 2), g_a1d0(11, 11)
 DIM SHARED g_a1fe(130, 7), g_a22c(130, 7), g_a25a(130, 7)
@@ -100,8 +100,8 @@ DIM SHARED g_move_tiles(130, 16)
 DIM SHARED g_mon1(130, 8), g_mon2(130, 8), g_mon3(130, 8)
 DIM SHARED g_mon4(130, 8), g_mon5(130, 8), g_mon6(130, 8)
 DIM SHARED g_mon7(130, 8), g_mon8(130, 8), g_mon9(130, 8)
-DIM SHARED g_mon_x(7), g_mon_y(7), g_mon_hp(7), g_mon_kind(7), g_mon_dmg(7)
-DIM SHARED g_pic_buf(1710), g_pal_buf(770), g_strip_a(256), g_strip_b(256)
+DIM SHARED world_x(7), world_y(7), g_mon_hp(7), g_mon_kind(7), g_mon_dmg(7)
+DIM SHARED g_pic_buf(1710), palette_buffer(770), strip_buf_a(256), strip_buf_b(256)
 DIM SHARED g_wintbl_a&(27), g_wintbl_b&(23)
 DIM SHARED g_invlo$(4, 4), g_buf_a$(4, 4), g_invbox$(3, 3)
 DIM SHARED g_wx_a(4), g_wy_a(4), g_wx_b(4), g_wy_b(4), g_wx_c(3), g_wy_c(3)
@@ -114,8 +114,8 @@ DIM SHARED g_screen_tiles(130, 23), g_cell_scr_x(23), g_cell_scr_y(23), g_sprite
 DIM SHARED g_dlg_resp$
 DIM SHARED g_item_name$
 DIM SHARED g_clock$
-DIM SHARED g_walk_cells$
-DIM SHARED g_naga_cells$
+DIM SHARED kWalkCells
+DIM SHARED kNagaCells
 DIM SHARED g_pal_name$
 
 ' --- scalars (names from the 7 modules; order = DGROUP offset order) ---
@@ -123,10 +123,10 @@ DIM SHARED g_ui_a
 DIM SHARED g_ui_b
 DIM SHARED g_ui_a_sv
 DIM SHARED g_ui_b_sv
-DIM SHARED g_crt_bound_lo
-DIM SHARED g_crt_bound_lo2
-DIM SHARED g_crt_src_lo
-DIM SHARED g_crt_src_lo2
+DIM SHARED cursor_hit_y
+DIM SHARED cursor_hit_x
+DIM SHARED cursor_y
+DIM SHARED cursor_x
 DIM SHARED g_work_buf_3d2
 DIM SHARED g_far_cnt
 DIM SHARED g_screen_off&
@@ -137,11 +137,11 @@ DIM SHARED g_view_cell_base&
 DIM SHARED g_view_row_base&
 DIM SHARED g_view_stride&
 DIM SHARED g_frame_counter&
-DIM SHARED g_window_state
-DIM SHARED g_anim_phase
+DIM SHARED view_cell_code
+DIM SHARED clock_minute
 DIM SHARED g_reg_0b9a
-DIM SHARED g_anim_aux
-DIM SHARED g_redraw_selector
+DIM SHARED clock_hour
+DIM SHARED step_speed
 DIM SHARED g_map_w
 DIM SHARED g_map_h
 DIM SHARED g_marker_frame_x
@@ -152,53 +152,53 @@ DIM SHARED g_marker_code0
 DIM SHARED g_marker_code1
 DIM SHARED g_marker_code2
 DIM SHARED g_marker_code3
-DIM SHARED g_tileset
-DIM SHARED g_look_flag_bba
-DIM SHARED g_view_toggle_bbc
+DIM SHARED player_frame
+DIM SHARED look_side
+DIM SHARED view_recalc
 DIM SHARED g_monsters_frozen
 DIM SHARED g_reg_0bc0
 DIM SHARED g_reg_0bc2
-DIM SHARED g_reg_0bc4
+DIM SHARED anim_period
 DIM SHARED g_reg_0bc6
 DIM SHARED g_reg_0bc8
 DIM SHARED g_reg_0bca
-DIM SHARED g_cursor_shape
-DIM SHARED g_step_variant
+DIM SHARED cursor_shape
+DIM SHARED step_tile_group
 DIM SHARED g_reg_0bd0
 DIM SHARED g_reg_0bd2
-DIM SHARED g_step_guard
-DIM SHARED g_game_state
+DIM SHARED anim_tick_count
+DIM SHARED cell_anim_frame
 DIM SHARED g_reg_0bd8
 DIM SHARED g_view_center_x
 DIM SHARED g_view_center_y
 DIM SHARED g_view_target_x
 DIM SHARED g_view_target_y
 DIM SHARED g_reg_0be2
-DIM SHARED g_monsters_unlocked
+DIM SHARED monsters_unlocked
 DIM SHARED g_view_cell_x
 DIM SHARED g_view_cell_y
 DIM SHARED g_view_cell_src_x
 DIM SHARED g_view_cell_src_y
-DIM SHARED g_tile_rot_ep
-DIM SHARED g_tile_cnt_bf0
-DIM SHARED g_tile_rot_sp
-DIM SHARED g_tile_rot_sm
-DIM SHARED g_move_step_tile
+DIM SHARED step_frame_right
+DIM SHARED step_frame_left
+DIM SHARED step_frame_down
+DIM SHARED step_frame_up
+DIM SHARED step_frame_tile
 DIM SHARED g_view_iter_lo
 DIM SHARED g_view_iter_hi
 DIM SHARED g_view_iter_cnt
 DIM SHARED g_win_copy_index
-DIM SHARED g_gm_attack
-DIM SHARED g_losi_attack
+DIM SHARED attack_gm
+DIM SHARED attack_losi
 DIM SHARED g_hint_counter
 DIM SHARED g_monsters_active
-DIM SHARED g_flee_timer
-DIM SHARED g_batch_size
-DIM SHARED g_map_view_mode
-DIM SHARED g_tileset_cnt1
-DIM SHARED g_tileset_cnt2
-DIM SHARED g_tileset_cnt3
-DIM SHARED g_tileset_cnt4
+DIM SHARED flee_timer
+DIM SHARED batch_size
+DIM SHARED raft_view
+DIM SHARED player_frame_group
+DIM SHARED player_frame_group
+DIM SHARED player_frame_group
+DIM SHARED player_frame_group
 DIM SHARED g_init_cnt_a
 DIM SHARED g_init_cnt_b
 DIM SHARED g_const_401
@@ -215,13 +215,13 @@ DIM SHARED g_gm_int
 DIM SHARED g_gm_hp
 DIM SHARED g_gm_mana
 DIM SHARED g_gm_kills
-DIM SHARED g_gm_face
+DIM SHARED gm_face
 DIM SHARED g_losi_str
 DIM SHARED g_losi_int
 DIM SHARED g_losi_hp
 DIM SHARED g_losi_mana
 DIM SHARED g_losi_kills
-DIM SHARED g_losi_face
+DIM SHARED losi_face
 DIM SHARED g_gm_str_lvl
 DIM SHARED g_gm_int_lvl
 DIM SHARED g_gm_mana_max
@@ -231,7 +231,7 @@ DIM SHARED g_losi_int_lvl
 DIM SHARED g_losi_mana_max
 DIM SHARED g_losi_hp_max
 DIM SHARED g_shot_frame
-DIM SHARED g_dialog_flag_a
+DIM SHARED dialog_scene_flag
 DIM SHARED g_dialog_active
 DIM SHARED g_dialog_flag_b
 DIM SHARED g_timeout!
@@ -337,14 +337,14 @@ NEXT g_c6e
 g_init_cnt_b = 0                                       
 g_init_flag_b = 1                                      
 
-g_walk_cells$ = " 1 2 3 4 5 9 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29"   
-g_walk_cells$ = g_walk_cells$ + " 30 31 32 33 34 35 36 37 38 39 40 45 46 47 48 73 74 75 76 77 78 79"   
-g_walk_cells$ = g_walk_cells$ + " 96 97 98 108 109 110 112 113 118 119 120 121 122 123 339 263 283 293" 
-g_walk_cells$ = g_walk_cells$ + " 124 125 126 127 128 129 130 131 140 148 150 158 159 160 196 224 236"  
-g_walk_cells$ = g_walk_cells$ + " 209 271 301 302 311 312 321 291 264 347 340"           
-g_walk_cells$ = g_walk_cells$ + " 365 398 380 386 349 397 399 278 284 294 353"           
-g_walk_cells$ = g_walk_cells$ + " 110 120 123 246 352 304 60 "                           
-g_naga_cells$ = " 41 42 43 44 51 52 53 54 61 62 63 64 65 66 67 68 69 70 71 72 81 82 83 84 85 86 87 88 89 90 91 92 "   
+kWalkCells = " 1 2 3 4 5 9 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29"   
+kWalkCells = kWalkCells + " 30 31 32 33 34 35 36 37 38 39 40 45 46 47 48 73 74 75 76 77 78 79"   
+kWalkCells = kWalkCells + " 96 97 98 108 109 110 112 113 118 119 120 121 122 123 339 263 283 293" 
+kWalkCells = kWalkCells + " 124 125 126 127 128 129 130 131 140 148 150 158 159 160 196 224 236"  
+kWalkCells = kWalkCells + " 209 271 301 302 311 312 321 291 264 347 340"           
+kWalkCells = kWalkCells + " 365 398 380 386 349 397 399 278 284 294 353"           
+kWalkCells = kWalkCells + " 110 120 123 246 352 304 60 "                           
+kNagaCells = " 41 42 43 44 51 52 53 54 61 62 63 64 65 66 67 68 69 70 71 72 81 82 83 84 85 86 87 88 89 90 91 92 "   
 
 g_c70 = 0                                              
 FOR g_c72 = 231 TO 285 STEP 18                         '(0xE7..0x11D)
@@ -418,7 +418,7 @@ g_invlo$(3, 1) = "FOOD2.ITM"
 g_buf_a$(1, 1) = "HELM1.ITM"                           
 g_buf_a$(2, 1) = "FOOD1.ITM"                           
 g_dialog_active = 0                                    
-g_dialog_flag_a = 1                                    
+dialog_scene_flag = 1                                    
 RESTORE inv_data                                       '(original: address 0x2F1D)
 FOR g_map_h = 1 TO 3                         
     FOR g_map_w = 1 TO 3                               
@@ -563,39 +563,39 @@ g_view_center_x = 138
 g_view_center_y = 634                                  
 g_view_target_x = g_view_center_x + 5                  
 g_view_target_y = g_view_center_y + 5                  
-g_game_state = 50                                      '(0x32)
-g_step_guard = 1                                       
+cell_anim_frame = 50                                      '(0x32)
+anim_tick_count = 1                                       
 g_reg_0bd8 = 150                                       '(0x96)
-g_anim_aux = 1                                         
-g_anim_phase = 0                                       
+clock_hour = 1                                         
+clock_minute = 0                                       
 g_frame_counter& = 1                                   
-g_reg_0bc4 = 4                                         
+anim_period = 4                                         
 g_rate! = .9                                           '(dword 0x3F666666)
 g_pal_name$ = "NORM"                                   
-g_flee_timer = 0                                      
+flee_timer = 0                                      
 g_monsters_active = 0                                     
-g_batch_size = 0                                      
-g_map_view_mode = 0                                        
+batch_size = 0                                      
+raft_view = 0                                        
 g_c40 = 0                                              
 g_reg_0be2 = 1                                         
-g_monsters_unlocked = 0                                      
+monsters_unlocked = 0                                      
 g_reg_0bc0 = 1                                         
 g_reg_0bc2 = 1                                         
-g_tileset_cnt1 = 1                                     
-g_tileset_cnt2 = 5                                     
-g_tileset_cnt3 = 10                                    
-g_tileset_cnt4 = 13                                    
-g_step_variant = 1                                     
-g_tileset = g_tileset_cnt3                             
+player_frame_group = 1                                     
+player_frame_group = 5                                     
+player_frame_group = 10                                    
+player_frame_group = 13                                    
+step_tile_group = 1                                     
+player_frame = player_frame_group                             
 g_view_cell_x = g_view_target_x                        
 g_view_cell_y = g_view_target_y + 1                    
 g_view_cell_src_x = g_view_cell_x - g_view_center_x + 1    
 g_view_cell_src_y = g_view_cell_y - g_view_center_y + 1    
-g_tile_rot_ep = 1                                      
-g_tile_cnt_bf0 = 5                                     
-g_tile_rot_sp = 9                                      
-g_tile_rot_sm = 13                                     
-g_move_step_tile = 13                                  
+step_frame_right = 1                                      
+step_frame_left = 5                                     
+step_frame_down = 9                                      
+step_frame_up = 13                                     
+step_frame_tile = 13                                  
 g_marker_frame_x = g_view_target_x                     
 g_marker_frame_y = g_view_target_y + 1                 
 g_gm_str = 9                                         
@@ -603,14 +603,14 @@ g_gm_int = 20
 g_gm_hp = 60                                        
 g_gm_mana = 12                                        
 g_gm_ac = 0                                         
-g_gm_attack = g_gm_str                          
+attack_gm = g_gm_str                          
 g_gm_kills = 25                                        
 g_losi_str = 7                                         
 g_losi_int = 10                                        
 g_losi_hp = 50                                        
 g_losi_mana = 10                                        
 g_losi_ac = 0                                         
-g_losi_attack = g_losi_str                          
+attack_losi = g_losi_str                          
 g_losi_kills = 0                                         
 g_gm_str_lvl = g_gm_str                                
 g_gm_int_lvl = g_gm_int                                
@@ -622,9 +622,9 @@ g_losi_mana_max = g_losi_mana
 g_losi_hp_max = g_losi_hp                                
 g_timeout! = 500                                       '(dword 0x43FA0000)
 g_cursor_blink = 1                                         
-g_redraw_selector = 4                                  
-g_gm_face = 1                                         
-g_losi_face = 1                                         
+step_speed = 4                                  
+gm_face = 1                                         
+losi_face = 1                                         
 g_player_dead = 0                                         
 g_monsters_frozen = 0                                        
 handle_key_2eff                                        'lcall 0:A487
@@ -647,33 +647,33 @@ g_const_401 = 401
 g_view_cell_base& = g_view_cell_x                      
 g_view_row_base& = g_view_cell_y                       
 g_view_stride& = (g_view_row_base& - 1) * 1024 + g_view_cell_base&   
-GET #1, g_view_stride&, g_window_state                 
+GET #1, g_view_stride&, view_cell_code                 
 GET #1, g_view_stride&, g_const_401                    
 g_map(g_view_cell_src_x, g_view_cell_src_y) = g_const_401    
 g_win_copy_index = -1                                  
 DEF SEG = VARSEG(g_tile(1, g_const_401))               
 FOR g_c72 = 3 TO 130                                   
     g_win_copy_index = g_win_copy_index + 2            
-    g_strip_a(g_win_copy_index) = PEEK(VARPTR(g_tile(g_c72, g_const_401)))       
-    g_strip_a(g_win_copy_index + 1) = PEEK(VARPTR(g_tile(g_c72, g_const_401)) + 1)   
+    strip_buf_a(g_win_copy_index) = PEEK(VARPTR(g_tile(g_c72, g_const_401)))       
+    strip_buf_a(g_win_copy_index + 1) = PEEK(VARPTR(g_tile(g_c72, g_const_401)) + 1)   
 NEXT g_c72                                             
 g_win_copy_index = -1                                  
-DEF SEG = VARSEG(g_tile(1, g_tile(1, g_window_state))) 
+DEF SEG = VARSEG(g_tile(1, g_tile(1, view_cell_code))) 
 FOR g_c72 = 3 TO 130                                   
     g_win_copy_index = g_win_copy_index + 2            
-    g_strip_b(g_win_copy_index) = PEEK(VARPTR(g_tile(g_c72, g_window_state)))    
-    g_strip_b(g_win_copy_index + 1) = PEEK(VARPTR(g_tile(g_c72, g_window_state)) + 1)   
+    strip_buf_b(g_win_copy_index) = PEEK(VARPTR(g_tile(g_c72, view_cell_code)))    
+    strip_buf_b(g_win_copy_index + 1) = PEEK(VARPTR(g_tile(g_c72, view_cell_code)) + 1)   
 NEXT g_c72                                             
 DEF SEG                                                
 FOR g_c72 = 1 TO 256                                   
-    IF g_strip_a(g_c72) = 83 THEN g_strip_a(g_c72) = g_strip_b(g_c72)
+    IF strip_buf_a(g_c72) = 83 THEN strip_buf_a(g_c72) = strip_buf_b(g_c72)
 NEXT g_c72                                             
 g_c72 = 2                                              
 DEF SEG = VARSEG(g_tile(1, g_const_401))               
 FOR g_win_copy_index = 1 TO 255 STEP 2                 
     g_c72 = g_c72 + 1                                  
-    POKE VARPTR(g_tile(g_c72, g_const_401)), g_strip_a(g_win_copy_index)         
-    POKE VARPTR(g_tile(g_c72, g_const_401)) + 1, g_strip_a(g_win_copy_index + 1) 
+    POKE VARPTR(g_tile(g_c72, g_const_401)), strip_buf_a(g_win_copy_index)         
+    POKE VARPTR(g_tile(g_c72, g_const_401)) + 1, strip_buf_a(g_win_copy_index + 1) 
 NEXT g_win_copy_index                                  
 DEF SEG                                                
 FOR g_rate! = .9 TO 0 STEP -.01                        
@@ -694,10 +694,10 @@ g_c72 = 0
 FOR g_c84 = 89 TO 104                                  '(0x59..0x68)
     FOR g_c82 = 89 TO 104                              
         g_c72 = g_c72 + 1                              
-        IF g_tilemap(g_c72, g_tileset) <> 83 THEN PSET (g_c82, g_c84), g_tilemap(g_c72, g_tileset)   '(0x53)
+        IF g_tilemap(g_c72, player_frame) <> 83 THEN PSET (g_c82, g_c84), g_tilemap(g_c72, player_frame)   '(0x53)
     NEXT g_c82                                         
 NEXT g_c84                                             
-g_cursor_shape = 1                                     
+cursor_shape = 1                                     
 g_hint_counter = 0                                      
 CLOSE #2                                               
 OPEN "MENU.DAT" FOR RANDOM AS #2 LEN = 6               
@@ -720,13 +720,13 @@ FOR g_ca8 = 1 TO 25
     update_clock_line                                  
 NEXT g_ca8                                             
 g_dialog_active = 1                                    
-g_losi_face = 1                                         
-g_dialog_flag_a = 3                                    
+losi_face = 1                                         
+dialog_scene_flag = 3                                    
 talk_main                                              'lcall 18C1:00A6
 text_block_mode0                                       
 dialog_frame 2, 2, &HBA, &H12F                         
 text_block_mode2                                       
-g_dialog_flag_a = 1                                    
+dialog_scene_flag = 1                                    
 g_cheat_on = 0                                              
 menu_again: g_cb2$ = INKEY$                            '(0x1857)
 input_loop: g_cb2$ = INKEY$                            '(0x1864)
@@ -754,13 +754,13 @@ IF g_cb2$ = "^" THEN GOSUB coords_block: GOTO input_loop   '(block 0x2607)
 IF g_cb2$ = "%" AND g_cheat_on = 1 THEN                     '(block form: has END IF)
     show_hint_line                                     
     PRINT "COUNT=58   ";                               
-    g_anim_phase = 58                                  '(0x3A)
+    clock_minute = 58                                  '(0x3A)
 END IF                                                 ' (0x1962)
-IF g_cb2$ = "1" THEN SOUND 2000, 1: show_hint_line: COLOR 19: PRINT "Let's run!";: g_redraw_selector = 0   
-IF g_cb2$ = "2" THEN SOUND 2000, 1: show_hint_line: COLOR 19: PRINT "Let's walk fast!";: g_redraw_selector = 2   
-IF g_cb2$ = "3" THEN SOUND 2000, 1: show_hint_line: COLOR 19: PRINT "Let's walk normally.";: g_redraw_selector = 4   
-IF g_cb2$ = "4" THEN SOUND 2000, 1: show_hint_line: COLOR 19: PRINT "Let's walk slowly...";: g_redraw_selector = 7   
-IF g_cb2$ = "5" THEN SOUND 2000, 1: show_hint_line: COLOR 19: PRINT "We must proceed great caution!";: g_redraw_selector = 10   
+IF g_cb2$ = "1" THEN SOUND 2000, 1: show_hint_line: COLOR 19: PRINT "Let's run!";: step_speed = 0   
+IF g_cb2$ = "2" THEN SOUND 2000, 1: show_hint_line: COLOR 19: PRINT "Let's walk fast!";: step_speed = 2   
+IF g_cb2$ = "3" THEN SOUND 2000, 1: show_hint_line: COLOR 19: PRINT "Let's walk normally.";: step_speed = 4   
+IF g_cb2$ = "4" THEN SOUND 2000, 1: show_hint_line: COLOR 19: PRINT "Let's walk slowly...";: step_speed = 7   
+IF g_cb2$ = "5" THEN SOUND 2000, 1: show_hint_line: COLOR 19: PRINT "We must proceed great caution!";: step_speed = 10   
 IF g_cb2$ = "@" THEN g_c86 = NOT g_c86: SOUND 3000, 1: GOSUB load_panels   '(0xCA3)
 IF g_cb2$ = "!" AND g_cheat_on = 1 THEN set_vga_palette     ' lcall 0:5853
 IF g_cb2$ = "D" AND g_cheat_on = 1 THEN BEEP: make_monsters  
@@ -786,51 +786,51 @@ IF g_cb2$ = "Q" THEN
     text_block_mode2                                   
     GOTO input_loop                                    
 END IF
-text_block_mode3 g_crt_src_lo, g_crt_src_lo2, g_mouse_left, g_mouse_right   
-g_crt_bound_lo2 = g_crt_src_lo2 + 8                  
-g_crt_bound_lo = g_crt_src_lo + 8                    
+text_block_mode3 cursor_y, cursor_x, g_mouse_left, g_mouse_right   
+cursor_hit_x = cursor_x + 8                  
+cursor_hit_y = cursor_y + 8                    
 FOR g_cc8 = 4 TO 8                                     
     FOR g_cc6 = 4 TO 8                                 
-        IF g_cell_x(g_cc6) <= g_crt_bound_lo2 AND g_cell_x(g_cc6) + 15 >= g_crt_bound_lo2 AND g_cell_y(g_cc8) <= g_crt_bound_lo AND g_cell_y(g_cc8) + 15 >= g_crt_bound_lo THEN   
-            g_cursor_shape = g_a1d0(g_cc6, g_cc8)      
+        IF g_cell_x(g_cc6) <= cursor_hit_x AND g_cell_x(g_cc6) + 15 >= cursor_hit_x AND g_cell_y(g_cc8) <= cursor_hit_y AND g_cell_y(g_cc8) + 15 >= cursor_hit_y THEN   
+            cursor_shape = g_a1d0(g_cc6, g_cc8)      
             GOTO cc_fatal                              
         END IF
     NEXT g_cc6, g_cc8                                  
-IF g_crt_bound_lo2 > 121 OR g_crt_bound_lo2 < 73 OR g_crt_bound_lo > 121 OR g_crt_bound_lo < 73 THEN   
-    g_cursor_shape = 10                                
+IF cursor_hit_x > 121 OR cursor_hit_x < 73 OR cursor_hit_y > 121 OR cursor_hit_y < 73 THEN   
+    cursor_shape = 10                                
     GOTO cc_fatal                                      
 END IF
 cc_fatal:
-fatal_exit                                             
-IF g_crt_bound_lo > 190 AND g_mouse_left <> 0 THEN            
+cell_anim_tick                                             
+IF cursor_hit_y > 190 AND g_mouse_left <> 0 THEN            
     SOUND 4000, 1                                      
     show_hint_line                                     
 END IF
-IF g_crt_bound_lo2 > 237 AND g_crt_bound_lo2 < 294 AND g_crt_bound_lo > 17 AND g_crt_bound_lo < 78 AND g_mouse_left <> 0 THEN   
+IF cursor_hit_x > 237 AND cursor_hit_x < 294 AND cursor_hit_y > 17 AND cursor_hit_y < 78 AND g_mouse_left <> 0 THEN   
     SOUND 3000, 1                                      
     page_a                                             
     update_clock_line                                  
     GOTO input_loop                                    
 END IF
-IF g_crt_bound_lo2 > 237 AND g_crt_bound_lo2 < 294 AND g_crt_bound_lo > 102 AND g_crt_bound_lo < 164 AND g_mouse_left <> 0 THEN   
+IF cursor_hit_x > 237 AND cursor_hit_x < 294 AND cursor_hit_y > 102 AND cursor_hit_y < 164 AND g_mouse_left <> 0 THEN   
     SOUND 3000, 1                                      
     page_b                                             
     update_clock_line                                  
     GOTO input_loop                                    
 END IF
-IF g_cell_scr_x(3) <= g_crt_bound_lo2 AND g_cell_scr_x(3) + 15 >= g_crt_bound_lo2 AND g_cell_scr_y(3) <= g_crt_bound_lo AND g_cell_scr_y(3) + 15 >= g_crt_bound_lo AND g_mouse_left <> 0 THEN   
+IF g_cell_scr_x(3) <= cursor_hit_x AND g_cell_scr_x(3) + 15 >= cursor_hit_x AND g_cell_scr_y(3) <= cursor_hit_y AND g_cell_scr_y(3) + 15 >= cursor_hit_y AND g_mouse_left <> 0 THEN   
     use_map                                              
     IF g_parse_flag = 1 THEN update_clock_line: inv_main 
     GOTO input_loop                                      
 END IF
-IF g_cell_scr_x(5) <= g_crt_bound_lo2 AND g_cell_scr_x(5) + 15 >= g_crt_bound_lo2 AND g_cell_scr_y(5) <= g_crt_bound_lo AND g_cell_scr_y(5) + 15 >= g_crt_bound_lo AND g_mouse_left <> 0 THEN   
+IF g_cell_scr_x(5) <= cursor_hit_x AND g_cell_scr_x(5) + 15 >= cursor_hit_x AND g_cell_scr_y(5) <= cursor_hit_y AND g_cell_scr_y(5) + 15 >= cursor_hit_y AND g_mouse_left <> 0 THEN   
     inv_main                                             
     GOTO input_loop                                      
 END IF
-IF g_cell_scr_x(12) <= g_crt_bound_lo2 AND g_cell_scr_x(12) + 15 >= g_crt_bound_lo2 AND g_cell_scr_y(12) <= g_crt_bound_lo AND g_cell_scr_y(12) + 15 >= g_crt_bound_lo AND g_mouse_left <> 0 THEN   
+IF g_cell_scr_x(12) <= cursor_hit_x AND g_cell_scr_x(12) + 15 >= cursor_hit_x AND g_cell_scr_y(12) <= cursor_hit_y AND g_cell_scr_y(12) + 15 >= cursor_hit_y AND g_mouse_left <> 0 THEN   
     GOTO after_block_4000                                
 END IF
-IF g_cell_scr_x(11) <= g_crt_bound_lo2 AND g_cell_scr_x(11) + 15 >= g_crt_bound_lo2 AND g_cell_scr_y(11) <= g_crt_bound_lo AND g_cell_scr_y(11) + 15 >= g_crt_bound_lo AND g_mouse_left <> 0 THEN   
+IF g_cell_scr_x(11) <= cursor_hit_x AND g_cell_scr_x(11) + 15 >= cursor_hit_x AND g_cell_scr_y(11) <= cursor_hit_y AND g_cell_scr_y(11) + 15 >= cursor_hit_y AND g_mouse_left <> 0 THEN   
     PUT (g_cell_scr_x(11), g_cell_scr_y(11)), g_screen_tiles(1, 11), PSET   
     SOUND 4000, 1                                        
     show_hint_line                                       
@@ -840,14 +840,14 @@ IF g_cell_scr_x(11) <= g_crt_bound_lo2 AND g_cell_scr_x(11) + 15 >= g_crt_bound_
     update_clock_line                                    
     PUT (g_cell_scr_x(10), g_cell_scr_y(10)), g_screen_tiles(1, 10), PSET   
 END IF
-IF g_cell_scr_x(6) <= g_crt_bound_lo2 AND g_cell_scr_x(6) + 15 >= g_crt_bound_lo2 AND g_cell_scr_y(6) <= g_crt_bound_lo AND g_cell_scr_y(6) + 15 >= g_crt_bound_lo AND g_mouse_left <> 0 THEN   
+IF g_cell_scr_x(6) <= cursor_hit_x AND g_cell_scr_x(6) + 15 >= cursor_hit_x AND g_cell_scr_y(6) <= cursor_hit_y AND g_cell_scr_y(6) + 15 >= cursor_hit_y AND g_mouse_left <> 0 THEN   
     talk_main                                            
     text_block_mode0                                     
     dialog_frame 2, 2, &HBA, &H12F                       
     text_block_mode2                                     
     GOTO input_loop                                      
 END IF
-IF g_cell_scr_x(1) <= g_crt_bound_lo2 AND g_cell_scr_x(1) + 15 >= g_crt_bound_lo2 AND g_cell_scr_y(1) <= g_crt_bound_lo AND g_cell_scr_y(1) + 15 >= g_crt_bound_lo AND g_mouse_left <> 0 THEN   
+IF g_cell_scr_x(1) <= cursor_hit_x AND g_cell_scr_x(1) + 15 >= cursor_hit_x AND g_cell_scr_y(1) <= cursor_hit_y AND g_cell_scr_y(1) + 15 >= cursor_hit_y AND g_mouse_left <> 0 THEN   
     GOSUB pik_block                                      
     GOTO input_loop                                      
 END IF
@@ -859,7 +859,7 @@ END IF
 IF g_monsters_active = 1 AND INT(RND(1) * 35 + 1) = 3 THEN   
     shift_region_melee                                 
 END IF
-IF g_cell_scr_x(8) <= g_crt_bound_lo2 AND g_cell_scr_x(8) + 15 >= g_crt_bound_lo2 AND g_cell_scr_y(8) <= g_crt_bound_lo AND g_cell_scr_y(8) + 15 >= g_crt_bound_lo AND g_mouse_left <> 0 THEN   
+IF g_cell_scr_x(8) <= cursor_hit_x AND g_cell_scr_x(8) + 15 >= cursor_hit_x AND g_cell_scr_y(8) <= cursor_hit_y AND g_cell_scr_y(8) + 15 >= cursor_hit_y AND g_mouse_left <> 0 THEN   
     attack_main                                        
 END IF
 IF g_monsters_active = 1 AND g_mouse_right <> 0 THEN              
@@ -868,7 +868,7 @@ END IF
 IF g_monsters_active = 1 THEN                             
     fullscreen_panel                                   
 END IF
-IF g_cell_scr_x(14) <= g_crt_bound_lo2 AND g_cell_scr_x(14) + 15 >= g_crt_bound_lo2 AND g_cell_scr_y(14) <= g_crt_bound_lo AND g_cell_scr_y(14) + 15 >= g_crt_bound_lo AND g_mouse_left <> 0 THEN   
+IF g_cell_scr_x(14) <= cursor_hit_x AND g_cell_scr_x(14) + 15 >= cursor_hit_x AND g_cell_scr_y(14) <= cursor_hit_y AND g_cell_scr_y(14) + 15 >= cursor_hit_y AND g_mouse_left <> 0 THEN   
     load_game                                          
     text_block_mode0                                   
     dialog_frame 2, 2, &HBA, &H12F                     
@@ -876,26 +876,26 @@ IF g_cell_scr_x(14) <= g_crt_bound_lo2 AND g_cell_scr_x(14) + 15 >= g_crt_bound_
     GOTO input_loop                                    
 END IF
 g_step_tick = 0                                              
-IF g_map_view_mode = 0 AND g_mouse_left <> 0 THEN                 
+IF raft_view = 0 AND g_mouse_left <> 0 THEN                 
     g_step_tick = 1                                          
     redraw_status_window                               
     mouse_step                                         
 END IF
-IF g_map_view_mode = 1 AND g_mouse_left <> 0 THEN                 
+IF raft_view = 1 AND g_mouse_left <> 0 THEN                 
     redraw_status_window                               
     mouse_step                                         
 END IF
 switch_view_mode                                       
-IF g_view_toggle_bbc = 2 THEN                          
+IF view_recalc = 2 THEN                          
     recalc_view_on_scroll                              
 END IF
 IF g_step_tick = 1 AND INT(RND(1) * 99) = 3 THEN             
     make_monsters                                      
 END IF
 IF g_step_tick = 1 AND g_monsters_active = 1 THEN               
-    g_flee_timer = g_flee_timer - 1                  
+    flee_timer = flee_timer - 1                  
 END IF
-IF g_step_tick = 1 AND g_monsters_active = 1 AND g_flee_timer <= 0 THEN   
+IF g_step_tick = 1 AND g_monsters_active = 1 AND flee_timer <= 0 THEN   
     draw_cells_batch                                   
 END IF
 IF g_step_tick = 1 AND INT(RND(1) * 45 + 1) = 2 AND (g_gm_hp < 25 OR g_losi_hp < 25) THEN   
@@ -925,8 +925,8 @@ IF g_player_dead = 1 THEN
     FOR g_c6e = 63 TO 0 STEP -1                        
         PALETTE 0, g_c6e                               
     NEXT g_c6e                                         
-    g_gm_face = 1                                     
-    g_losi_face = 1                                     
+    gm_face = 1                                     
+    losi_face = 1                                     
     g_c8c = 9                                          
     g_view_stride& = 1029866                           '(0xFB6EA)
     PUT #1, g_view_stride&, g_c8c                      
@@ -959,7 +959,7 @@ END IF
 
 ' --- GOSUB block coords_block (original 0x2607..0x2651, op. 658..661) ---
 coords_block:
-    anim_phase_key_2ef9                                          
+    update_clock_text                                          
     show_hint_line                                               
     PRINT "XU,YU"; g_view_target_x; g_view_target_y; " "; g_clock$; FRE(-1); "  "   
     RETURN                                                       
@@ -1037,7 +1037,7 @@ g_cee$ = INKEY$
 NEXT g_c6e                                              
 cc762:
 ptc_wait:
-text_block_mode3 g_crt_src_lo, g_crt_src_lo2, g_mouse_left, g_mouse_right   
+text_block_mode3 cursor_y, cursor_x, g_mouse_left, g_mouse_right   
 clear_window_clock                                     
 IF INKEY$ <> "" OR g_mouse_left <> 0 THEN GOTO ptc_done        
 GOTO ptc_wait                                          
@@ -1046,19 +1046,19 @@ SOUND 4000, 0.5
 PUT (g_cell_scr_x(12), g_cell_scr_y(12)), g_screen_tiles(1, 12), PSET   
 scan_map_cells                                           
 PUT (g_cell_x(6), g_cell_y(6)), g_tile(1, g_map(6, 6)), PSET   
-IF g_map_view_mode = 1 THEN GOTO menu_again                   
+IF raft_view = 1 THEN GOTO menu_again                   
 g_c72 = 0                                                 
 FOR g_c84 = 89 TO 104                                     
   FOR g_c82 = 89 TO 104                                   
     g_c72 = g_c72 + 1                                     
-    IF g_tilemap(g_c72, g_tileset) = 83 THEN g_marker_buf(g_c72) = POINT(g_c82, g_c84) ELSE g_marker_buf(g_c72) = g_tilemap(g_c72, g_tileset)   
+    IF g_tilemap(g_c72, player_frame) = 83 THEN marker_buf(g_c72) = POINT(g_c82, g_c84) ELSE marker_buf(g_c72) = g_tilemap(g_c72, player_frame)   
   NEXT g_c82                                              
 NEXT g_c84                                                
 g_c72 = 0                                                 
 FOR g_c84 = 89 TO 104                                     
   FOR g_c82 = 89 TO 104                                   
     g_c72 = g_c72 + 1                                     
-    IF g_tilemap(g_c72, g_tileset) = 83 THEN PSET (g_c82, g_c84), g_marker_buf(g_c72) ELSE PSET (g_c82, g_c84), g_tilemap(g_c72, g_tileset)   
+    IF g_tilemap(g_c72, player_frame) = 83 THEN PSET (g_c82, g_c84), marker_buf(g_c72) ELSE PSET (g_c82, g_c84), g_tilemap(g_c72, player_frame)   
   NEXT g_c82                                              
 NEXT g_c84                                                
 update_clock_line                                        
@@ -1112,19 +1112,19 @@ DATA BAGBOX,HELMBOX,ARMORBOX,WEAPBOX,GREY,SHEBOX,BAGBOX,SHOEBOX,BAGBOX
 rw_data:
 DATA -1,-1,0,-1,1,-1,-1,0,1,0,-1,1,0,1,1,1
 pik_block:
-g_cursor_shape = 10                                          
+cursor_shape = 10                                          
 PUT (g_cell_scr_x(2), g_cell_scr_y(2)), g_screen_tiles(1, 2), PSET   
 SOUND 5000, .5                                               
 IF g_mouse_right <> 0 THEN GOTO pik_after_clock                  
 update_clock_line                                        
 pik_after_clock:
-pik_text_block: text_block_mode3 g_crt_src_lo, g_crt_src_lo2, g_mouse_left, g_mouse_right   
-g_crt_bound_lo2 = g_crt_src_lo2 + 8                          
-g_crt_bound_lo = g_crt_src_lo + 8                            
+pik_text_block: text_block_mode3 cursor_y, cursor_x, g_mouse_left, g_mouse_right   
+cursor_hit_x = cursor_x + 8                          
+cursor_hit_y = cursor_y + 8                            
 clear_window_clock                                           
 FOR g_cf4 = 1 TO 11                                          
     FOR g_cf2 = 1 TO 11                                      
-        IF (g_mouse_right OR g_mouse_left) AND g_cell_x(g_cf2) <= g_crt_bound_lo2 AND g_cell_x(g_cf2) + 15 >= g_crt_bound_lo2 AND g_cell_y(g_cf4) <= g_crt_bound_lo AND g_cell_y(g_cf4) + 15 >= g_crt_bound_lo THEN GOTO pik_found   
+        IF (g_mouse_right OR g_mouse_left) AND g_cell_x(g_cf2) <= cursor_hit_x AND g_cell_x(g_cf2) + 15 >= cursor_hit_x AND g_cell_y(g_cf4) <= cursor_hit_y AND g_cell_y(g_cf4) + 15 >= cursor_hit_y THEN GOTO pik_found   
     NEXT g_cf2, g_cf4                                        
 IF g_mouse_right OR g_mouse_left THEN
     show_hint_line                                           
@@ -1234,7 +1234,7 @@ IF g_cfa = 123 THEN
     show_hint_line                                                            
 END IF
 IF g_cfa = 117 OR g_cfa = 118 OR g_cfa = 119 THEN                             
-    anim_phase_key_2ef9                                                       
+    update_clock_text                                                       
     PRINT "The time is "; g_clock$; "  ";                                     
 END IF
 update_clock_line                                                             
@@ -1355,14 +1355,14 @@ END SUB
 
 SUB anim_step_key_2efe ()                              ' 0x03E8B
     RESTORE anim_data                                  
-    FOR i = 1 TO g_anim_aux                            
+    FOR i = 1 TO clock_hour                            
         READ s$                                        
     NEXT i                                             
     s$ = "SCREEN" + s$ + ".PLT"                     
-    DEF SEG = VARSEG(g_pal_buf(0))                     
-     BLOAD s$, VARPTR(g_pal_buf(0))                     
+    DEF SEG = VARSEG(palette_buffer(0))                     
+     BLOAD s$, VARPTR(palette_buffer(0))                     
     g_c2e = 0                                          
-    DEF SEG = VARSEG(g_pal_buf(0))                     
+    DEF SEG = VARSEG(palette_buffer(0))                     
     FOR j = 0 TO 255                                   
         OUT &H3C8, j                                   
         OUT &H3C9, PEEK(g_c2e)                         
@@ -1374,31 +1374,31 @@ SUB anim_step_key_2efe ()                              ' 0x03E8B
 END SUB
 
 SUB redraw_status_window ()                            ' 0x03F89
-    IF g_redraw_selector = 0 THEN EXIT SUB             
-    FOR i = 1 TO g_redraw_selector                     
+    IF step_speed = 0 THEN EXIT SUB             
+    FOR i = 1 TO step_speed                     
         clear_window_clock                             
     NEXT i                                             
 END SUB                                                
 
 SUB update_status_line ()                              ' 0x03FCC
-    t! = TIMER                                         
+    step_t = TIMER                                         
 usl_wait:
     IF TIMER < 5.0! THEN EXIT SUB                      
-    IF TIMER < t! + 0.01! THEN GOTO usl_wait           
+    IF TIMER < step_t + 0.01! THEN GOTO usl_wait           
 END SUB                                                
 
 SUB update_clock_line ()                               ' 0x04032
-    t! = TIMER                                         
+    step_t = TIMER                                         
 ucl_wait:
-    IF TIMER >= t! + 0.2! OR TIMER < 5.0! THEN EXIT SUB   
+    IF TIMER >= step_t + 0.2! OR TIMER < 5.0! THEN EXIT SUB   
     GOTO ucl_wait                                      
 END SUB                                                
 
 SUB title_logo ()                                      ' 0x04098 (BLOAD "TITL.PLT"/"TITL.BLD")
-    DEF SEG = VARSEG(g_pal_buf(0))                     
-    BLOAD "TITL.PLT", VARPTR(g_pal_buf(0))             
+    DEF SEG = VARSEG(palette_buffer(0))                     
+    BLOAD "TITL.PLT", VARPTR(palette_buffer(0))             
     idx = 0                                            
-    DEF SEG = VARSEG(g_pal_buf(0))                     
+    DEF SEG = VARSEG(palette_buffer(0))                     
     FOR j = 0 TO 255                                   
         OUT &H3C8, j                                   
         OUT &H3C9, PEEK(idx)                           
@@ -1414,7 +1414,7 @@ END SUB
 
 SUB match_cmd_string ()                                ' 0x04166
     IF g_pal_name$ = "DARK" OR g_pal_name$ = "RED" THEN EXIT SUB  
-    DEF SEG = VARSEG(g_pal_buf(0))                     
+    DEF SEG = VARSEG(palette_buffer(0))                     
     idx = 0                                            
     FOR j = 0 TO 255                                   
         OUT &H3C8, j                                   
@@ -1453,19 +1453,19 @@ SUB scan_map_cells ()                                  ' 0x042CB
     NEXT g_map_h                                      
 END SUB                                               
 
-SUB anim_phase_key_2ef9 ()                             ' 0x0436C
+SUB update_clock_text ()                             ' 0x0436C
     RESTORE anim_ph_a                                  
-    FOR i = 1 TO g_anim_aux                            
+    FOR i = 1 TO clock_hour                            
         READ s1$, s2$                                  
     NEXT i                                             
     RESTORE anim_ph_b                                  
-    FOR i = 1 TO g_anim_phase + 1                      
+    FOR i = 1 TO clock_minute + 1                      
         READ s3$                                       
     NEXT i                                             
     g_clock$ = s1$ + ":" + s3$ + " " + s2$ + " "      
 END SUB                                                
 
-SUB update_view_sizes ()                               ' 0x0441D
+SUB update_accent_colors ()                               ' 0x0441D
     IF g_init_flag_a = 1 THEN g_init_cnt_a = g_init_cnt_a + 1   
     IF g_init_flag_a = 2 THEN g_init_cnt_a = g_init_cnt_a - 1   
     IF g_init_cnt_a > 27 THEN g_init_cnt_a = 27: g_init_flag_a = 2   
@@ -1480,7 +1480,7 @@ END SUB
 
 SUB shift_text_block_fwd ()                            ' 0x044DD
     CLOSE #2                                           
-    tmp$ = "DAVE" + RIGHT$(STR$(g_gm_face), 1)      
+    tmp$ = "DAVE" + RIGHT$(STR$(gm_face), 1)      
     OPEN tmp$ FOR RANDOM AS #2 LEN = 2              
     FOR i = 1 TO 1710                                  
         GET #2, i, g_pic_buf(i)                        
@@ -1498,7 +1498,7 @@ SUB page_a ()                                          ' 0x04591
     COLOR 138                                          
     PRINT "STR"                                        
     COLOR 79                                           
-    PRINT RIGHT$(STR$(g_gm_attack),LEN(STR$(g_gm_attack))-1);" "   
+    PRINT RIGHT$(STR$(attack_gm),LEN(STR$(attack_gm))-1);" "   
     COLOR 138                                          
     PRINT "INT"                                        
     COLOR 79                                           
@@ -1561,17 +1561,17 @@ END SUB
 
 SUB draw_cells_batch ()                                ' 0x0493D
     g_monsters_frozen = 0                                    
-    FOR dcb_i = 1 TO g_batch_size                     
-        IF g_mon_x(dcb_i) = 0 AND g_mon_y(dcb_i) = 0 THEN GOTO dcb_next  
-        dcb_r& = g_mon_x(dcb_i)                        
-        dcb_c& = g_mon_y(dcb_i)                        
-        dcb_x = g_mon_x(dcb_i) - g_view_center_x + 1   
-        dcb_y = g_mon_y(dcb_i) - g_view_center_y + 1   
+    FOR dcb_i = 1 TO batch_size                     
+        IF world_x(dcb_i) = 0 AND world_y(dcb_i) = 0 THEN GOTO dcb_next  
+        dcb_r& = world_x(dcb_i)                        
+        dcb_c& = world_y(dcb_i)                        
+        dcb_x = world_x(dcb_i) - g_view_center_x + 1   
+        dcb_y = world_y(dcb_i) - g_view_center_y + 1   
         dcb_off& = (dcb_c& - 1) * 1024 + dcb_r&        
         GET #5, dcb_off&, dcb_val                      
         PUT #1, dcb_off&, dcb_val                      
         IF g_player_dead = 1 THEN GOTO dcb_next           
-        IF g_mon_x(dcb_i) > g_view_center_x - 1 AND g_mon_x(dcb_i) < g_view_center_x + 11 AND g_mon_y(dcb_i) > g_view_center_y - 1 AND g_mon_y(dcb_i) < g_view_center_y + 11 THEN  
+        IF world_x(dcb_i) > g_view_center_x - 1 AND world_x(dcb_i) < g_view_center_x + 11 AND world_y(dcb_i) > g_view_center_y - 1 AND world_y(dcb_i) < g_view_center_y + 11 THEN  
             g_map(dcb_x, dcb_y) = dcb_val              
             FOR dcb_j = 1 TO 12                        
                 dcb_freq = INT(RND(1) * 2000) + 1000   
@@ -1586,15 +1586,15 @@ SUB draw_cells_batch ()                                ' 0x0493D
 dcb_next:
     NEXT dcb_i                                         
     g_monsters_active = 0                                 
-    g_flee_timer = 0                                  
+    flee_timer = 0                                  
     FOR dcb_i = 1 TO 7                                 
         g_mon_kind(dcb_i) = 0                          
-        g_mon_x(dcb_i) = 0                             
-        g_mon_y(dcb_i) = 0                             
+        world_x(dcb_i) = 0                             
+        world_y(dcb_i) = 0                             
         g_mon_hp(dcb_i) = 0                            
         g_mon_dmg(dcb_i) = 0                           
     NEXT dcb_i                                         
-    g_batch_size = 0                                  
+    batch_size = 0                                  
     show_hint_line                                     
     IF g_player_dead = 0 THEN                             
         COLOR 200                                      
@@ -1603,20 +1603,20 @@ dcb_next:
     END IF
     SLEEP 1                                            
     show_hint_line                                     
-    IF g_gm_face <> 8 THEN GOTO dcb_skip1             
-    g_gm_face = 1                                     
+    IF gm_face <> 8 THEN GOTO dcb_skip1             
+    gm_face = 1                                     
     CLOSE #2                                           
     shift_text_block_fwd                               
 dcb_skip1:
-    IF g_losi_face <> 8 THEN EXIT SUB                   
-    g_losi_face = 1                                     
+    IF losi_face <> 8 THEN EXIT SUB                   
+    losi_face = 1                                     
     CLOSE #2                                           
     shift_text_block_back                              
 END SUB                                                
 
 SUB shift_text_block_back ()                           ' 0x04CFD
     CLOSE #2                                           
-    tmp$ = "LOSI" + RIGHT$(STR$(g_losi_face), 1)      
+    tmp$ = "LOSI" + RIGHT$(STR$(losi_face), 1)      
     OPEN tmp$ FOR RANDOM AS #2 LEN = 2              
     FOR i = 1 TO 1710                                  
         GET #2, i, g_pic_buf(i)                        
@@ -1632,13 +1632,13 @@ SUB draw_map_view ()                                   ' 0x04DB1
     g_view_cell_base& = g_view_cell_x                  
     g_view_row_base& = g_view_cell_y                   
     g_view_stride& = (g_view_row_base& - 1) * 1024 + g_view_cell_base&  
-    PUT #1, g_view_stride&, g_window_state             
+    PUT #1, g_view_stride&, view_cell_code             
     IF g_view_center_x - 1 < g_view_cell_x AND g_view_center_x + 11 > g_view_cell_x AND g_view_center_y - 1 < g_view_cell_y AND g_view_center_y + 11 > g_view_cell_y THEN  
         g_view_cell_src_x = g_view_cell_x - g_view_center_x + 1  
         g_view_cell_src_y = g_view_cell_y - g_view_center_y + 1  
-        g_map(g_view_cell_src_x, g_view_cell_src_y) = g_window_state  
+        g_map(g_view_cell_src_x, g_view_cell_src_y) = view_cell_code  
     END IF
-    IF g_map_view_mode = 1 THEN GOTO dmv_skip_gosubs      
+    IF raft_view = 1 THEN GOTO dmv_skip_gosubs      
     IF g_view_cell_x < g_marker_frame_x AND g_view_cell_y < g_marker_frame_y THEN GOSUB dmv_gosub_54f3  
     IF g_view_cell_x > g_marker_frame_x AND g_view_cell_y > g_marker_frame_y THEN GOSUB dmv_gosub_5482  
     IF g_view_cell_x < g_marker_frame_x AND g_view_cell_y > g_marker_frame_y THEN GOSUB dmv_gosub_5411  
@@ -1651,34 +1651,34 @@ dmv_skip_gosubs:
     g_view_cell_base& = g_view_cell_x                  
     g_view_row_base& = g_view_cell_y                   
     g_view_stride& = (g_view_row_base& - 1) * 1024 + g_view_cell_base&  
-    GET #1, g_view_stride&, g_window_state             
+    GET #1, g_view_stride&, view_cell_code             
     FOR dmv_i = 1 TO 130                               
-        g_tile(dmv_i, g_const_401) = g_move_tiles(dmv_i, g_move_step_tile)  
+        g_tile(dmv_i, g_const_401) = g_move_tiles(dmv_i, step_frame_tile)  
     NEXT dmv_i                                         
     g_win_copy_index = -1                              
     DEF SEG = VARSEG(g_tile(1, g_const_401))           
     FOR dmv_j = 3 TO 130                               
         g_win_copy_index = g_win_copy_index + 2        
-        g_strip_a(g_win_copy_index) = PEEK(VARPTR(g_tile(dmv_j, g_const_401)))  
-        g_strip_a(g_win_copy_index + 1) = PEEK(VARPTR(g_tile(dmv_j, g_const_401)) + 1)  
+        strip_buf_a(g_win_copy_index) = PEEK(VARPTR(g_tile(dmv_j, g_const_401)))  
+        strip_buf_a(g_win_copy_index + 1) = PEEK(VARPTR(g_tile(dmv_j, g_const_401)) + 1)  
     NEXT dmv_j                                         
     g_win_copy_index = -1                              
-    DEF SEG = VARSEG(g_tile(1, g_window_state))        
+    DEF SEG = VARSEG(g_tile(1, view_cell_code))        
     FOR dmv_j = 3 TO 130                               
         g_win_copy_index = g_win_copy_index + 2        
-        g_strip_b(g_win_copy_index) = PEEK(VARPTR(g_tile(dmv_j, g_window_state)))  
-        g_strip_b(g_win_copy_index + 1) = PEEK(VARPTR(g_tile(dmv_j, g_window_state)) + 1)  
+        strip_buf_b(g_win_copy_index) = PEEK(VARPTR(g_tile(dmv_j, view_cell_code)))  
+        strip_buf_b(g_win_copy_index + 1) = PEEK(VARPTR(g_tile(dmv_j, view_cell_code)) + 1)  
     NEXT dmv_j                                         
     DEF SEG                                            
     FOR dmv_j = 1 TO 256                               
-        IF g_strip_a(dmv_j) = 83 THEN g_strip_a(dmv_j) = g_strip_b(dmv_j)  
+        IF strip_buf_a(dmv_j) = 83 THEN strip_buf_a(dmv_j) = strip_buf_b(dmv_j)  
     NEXT dmv_j                                         
     dmv_j = 2                                          
     DEF SEG = VARSEG(g_tile(1, g_const_401))           
     FOR g_win_copy_index = 1 TO 255 STEP 2             
         dmv_j = dmv_j + 1                              
-        POKE VARPTR(g_tile(dmv_j, g_const_401)), g_strip_a(g_win_copy_index)  
-        POKE VARPTR(g_tile(dmv_j, g_const_401)) + 1, g_strip_a(g_win_copy_index + 1)  
+        POKE VARPTR(g_tile(dmv_j, g_const_401)), strip_buf_a(g_win_copy_index)  
+        POKE VARPTR(g_tile(dmv_j, g_const_401)) + 1, strip_buf_a(g_win_copy_index + 1)  
     NEXT g_win_copy_index                              
     DEF SEG                                            
     IF g_view_center_x - 1 < g_view_cell_x AND g_view_center_x + 11 > g_view_cell_x AND g_view_center_y - 1 < g_view_cell_y AND g_view_center_y + 11 > g_view_cell_y THEN  
@@ -1694,9 +1694,9 @@ dmv_gosub_526d:
     dmv_b = g_view_cell_y - g_view_center_y + 1        
     dmv_c = g_move_tiles(dmv_a, dmv_b)                 
     IF (g_view_target_x = g_view_cell_x AND g_view_target_y = g_view_cell_y) OR dmv_c > 401 THEN g_view_cell_x = g_view_cell_x - 1   
-    g_tile_rot_ep = g_tile_rot_ep + 1              
-    IF g_tile_rot_ep > 4 THEN g_tile_rot_ep = 1    
-    g_move_step_tile = g_tile_rot_ep               
+    step_frame_right = step_frame_right + 1              
+    IF step_frame_right > 4 THEN step_frame_right = 1    
+    step_frame_tile = step_frame_right               
     RETURN                                             
 dmv_gosub_52d6:
     g_view_cell_x = g_view_cell_x - 1                  
@@ -1704,9 +1704,9 @@ dmv_gosub_52d6:
     dmv_b = g_view_cell_y - g_view_center_y + 1        
     dmv_c = g_move_tiles(dmv_a, dmv_b)                 
     IF (g_view_target_x = g_view_cell_x AND g_view_target_y = g_view_cell_y) OR dmv_c > 401 THEN g_view_cell_x = g_view_cell_x + 1   
-    g_tile_cnt_bf0 = g_tile_cnt_bf0 + 1            
-    IF g_tile_cnt_bf0 > 8 THEN g_tile_cnt_bf0 = 5  
-    g_move_step_tile = g_tile_cnt_bf0              
+    step_frame_left = step_frame_left + 1            
+    IF step_frame_left > 8 THEN step_frame_left = 5  
+    step_frame_tile = step_frame_left              
     RETURN                                             
 dmv_gosub_533f:
     g_view_cell_y = g_view_cell_y - 1                  
@@ -1714,9 +1714,9 @@ dmv_gosub_533f:
     dmv_b = g_view_cell_y - g_view_center_y + 1        
     dmv_c = g_move_tiles(dmv_a, dmv_b)                 
     IF (g_view_target_x = g_view_cell_x AND g_view_target_y = g_view_cell_y) OR dmv_c > 401 THEN g_view_cell_y = g_view_cell_y + 1   
-    g_tile_rot_sm = g_tile_rot_sm + 1              
-    IF g_tile_rot_sm > 16 THEN g_tile_rot_sm = 13  
-    g_move_step_tile = g_tile_rot_sm               
+    step_frame_up = step_frame_up + 1              
+    IF step_frame_up > 16 THEN step_frame_up = 13  
+    step_frame_tile = step_frame_up               
     RETURN                                             
 dmv_gosub_53a8:
     g_view_cell_y = g_view_cell_y + 1                  
@@ -1724,9 +1724,9 @@ dmv_gosub_53a8:
     dmv_b = g_view_cell_y - g_view_center_y + 1        
     dmv_c = g_move_tiles(dmv_a, dmv_b)                 
     IF (g_view_target_x = g_view_cell_x AND g_view_target_y = g_view_cell_y) OR dmv_c > 401 THEN g_view_cell_y = g_view_cell_y - 1   
-    g_tile_rot_sp = g_tile_rot_sp + 1              
-    IF g_tile_rot_sp > 12 THEN g_tile_rot_sp = 9   
-    g_move_step_tile = g_tile_rot_sp               
+    step_frame_down = step_frame_down + 1              
+    IF step_frame_down > 12 THEN step_frame_down = 9   
+    step_frame_tile = step_frame_down               
     RETURN                                             
 dmv_gosub_5411:
     g_view_cell_x = g_view_cell_x + 1                  
@@ -1736,9 +1736,9 @@ dmv_gosub_5411:
     dmv_c = g_move_tiles(dmv_a, dmv_b)                 
     IF (g_view_target_x = g_view_cell_x AND g_view_target_y = g_view_cell_y) OR dmv_c > 401 THEN g_view_cell_x = g_view_cell_x - 1   
     g_view_cell_y = g_view_cell_y + 1              
-    g_tile_rot_sm = g_tile_rot_sm + 1              
-    IF g_tile_rot_sm > 16 THEN g_tile_rot_sm = 13  
-    g_move_step_tile = g_tile_rot_sm               
+    step_frame_up = step_frame_up + 1              
+    IF step_frame_up > 16 THEN step_frame_up = 13  
+    step_frame_tile = step_frame_up               
     RETURN                                             
 dmv_gosub_5482:
     g_view_cell_x = g_view_cell_x - 1                  
@@ -1748,9 +1748,9 @@ dmv_gosub_5482:
     dmv_c = g_move_tiles(dmv_a, dmv_b)                 
     IF (g_view_target_x = g_view_cell_x AND g_view_target_y = g_view_cell_y) OR dmv_c > 401 THEN g_view_cell_x = g_view_cell_x + 1   
     g_view_cell_y = g_view_cell_y + 1              
-    g_tile_rot_sm = g_tile_rot_sm + 1              
-    IF g_tile_rot_sm > 16 THEN g_tile_rot_sm = 13  
-    g_move_step_tile = g_tile_rot_sm               
+    step_frame_up = step_frame_up + 1              
+    IF step_frame_up > 16 THEN step_frame_up = 13  
+    step_frame_tile = step_frame_up               
     RETURN                                             
 dmv_gosub_54f3:
     g_view_cell_x = g_view_cell_x + 1                  
@@ -1760,9 +1760,9 @@ dmv_gosub_54f3:
     dmv_c = g_move_tiles(dmv_a, dmv_b)                 
     IF (g_view_target_x = g_view_cell_x AND g_view_target_y = g_view_cell_y) OR dmv_c > 401 THEN g_view_cell_x = g_view_cell_x - 1   
     g_view_cell_y = g_view_cell_y - 1              
-    g_tile_rot_sp = g_tile_rot_sp + 1              
-    IF g_tile_rot_sp > 12 THEN g_tile_rot_sp = 9   
-    g_move_step_tile = g_tile_rot_sp               
+    step_frame_down = step_frame_down + 1              
+    IF step_frame_down > 12 THEN step_frame_down = 9   
+    step_frame_tile = step_frame_down               
     RETURN                                             
 dmv_gosub_5564:
     g_view_cell_x = g_view_cell_x - 1                  
@@ -1772,9 +1772,9 @@ dmv_gosub_5564:
     dmv_c = g_move_tiles(dmv_a, dmv_b)                 
     IF (g_view_target_x = g_view_cell_x AND g_view_target_y = g_view_cell_y) OR dmv_c > 401 THEN g_view_cell_x = g_view_cell_x + 1   
     g_view_cell_y = g_view_cell_y - 1              
-    g_tile_rot_sp = g_tile_rot_sp + 1              
-    IF g_tile_rot_sp > 12 THEN g_tile_rot_sp = 9   
-    g_move_step_tile = g_tile_rot_sp               
+    step_frame_down = step_frame_down + 1              
+    IF step_frame_down > 12 THEN step_frame_down = 9   
+    step_frame_tile = step_frame_down               
     RETURN                                             
 END SUB
 
@@ -1786,7 +1786,7 @@ SUB page_b ()                                          ' 0x055E0
     COLOR 138                                          
     PRINT "STR"                                        
     COLOR 79                                           
-    PRINT RIGHT$(STR$(g_losi_attack),LEN(STR$(g_losi_attack))-1);" "   
+    PRINT RIGHT$(STR$(attack_losi),LEN(STR$(attack_losi))-1);" "   
     COLOR 138                                          
     PRINT "INT"                                        
     COLOR 79                                           
@@ -1823,10 +1823,10 @@ SUB show_hint_line ()                                  ' 0x05803
 END SUB
 
 SUB set_vga_palette ()                                 ' 0x05853
-    DEF SEG = VARSEG(g_pal_buf(0))                     
-    BLOAD "SCREENMG.PLT", VARPTR(g_pal_buf(0))         
+    DEF SEG = VARSEG(palette_buffer(0))                     
+    BLOAD "SCREENMG.PLT", VARPTR(palette_buffer(0))         
     idx = 0                                            
-    DEF SEG = VARSEG(g_pal_buf(0))                     
+    DEF SEG = VARSEG(palette_buffer(0))                     
     FOR j = 0 TO 255                                   
         OUT &H3C8, j                                   
         OUT &H3C9, PEEK(idx)                           
@@ -2042,42 +2042,42 @@ rw_next:
     NEXT fs_i                                          
     EXIT SUB                                           
 rw_in:
-    IF g_mon_x(fs_rnd) > g_view_center_x - 1 AND g_mon_x(fs_rnd) < g_view_center_x + 11 AND g_mon_y(fs_rnd) > g_view_center_y - 1 AND g_mon_y(fs_rnd) < g_view_center_y + 11 THEN   
-        rw_x = g_mon_x(fs_rnd) - g_view_center_x + 1   
-        rw_y = g_mon_y(fs_rnd) - g_view_center_y + 1   
+    IF world_x(fs_rnd) > g_view_center_x - 1 AND world_x(fs_rnd) < g_view_center_x + 11 AND world_y(fs_rnd) > g_view_center_y - 1 AND world_y(fs_rnd) < g_view_center_y + 11 THEN   
+        rw_x = world_x(fs_rnd) - g_view_center_x + 1   
+        rw_y = world_y(fs_rnd) - g_view_center_y + 1   
         GOSUB redraw_window_handler                    
         EXIT SUB                                       
     END IF
     EXIT SUB                                           
 redraw_window_handler:
     clear_window_clock                                 
-    rw_mx& = g_mon_x(fs_rnd)                           
-    rw_my& = g_mon_y(fs_rnd)                           
+    rw_mx& = world_x(fs_rnd)                           
+    rw_my& = world_y(fs_rnd)                           
     rw_vx = rw_x                                       
     rw_vy = rw_y                                       
     ON INT(RND(1) * 4 + 1) GOTO rw_dir_assign, rw_retry, rw_retry, rw_retry   
 rw_retry:
     ON INT(RND(1) * 4 + 1) GOTO rw_c1, rw_c2, rw_c3, rw_c4   
 rw_c1:
-    IF g_mon_x(fs_rnd) < g_view_target_x THEN          
+    IF world_x(fs_rnd) < g_view_target_x THEN          
         rw_dir = 1                                     
         GOTO rw_dir_done                               
     END IF
     IF INT(RND(1) * 3 + 1) > 1 THEN GOTO rw_retry
 rw_c2:
-    IF g_mon_x(fs_rnd) > g_view_target_x THEN          
+    IF world_x(fs_rnd) > g_view_target_x THEN          
         rw_dir = 2                                     
         GOTO rw_dir_done                               
     END IF
     IF INT(RND(1) * 3 + 1) > 1 THEN GOTO rw_retry
 rw_c3:
-    IF g_mon_y(fs_rnd) > g_view_target_y THEN          
+    IF world_y(fs_rnd) > g_view_target_y THEN          
         rw_dir = 3                                     
         GOTO rw_dir_done                               
     END IF
     IF INT(RND(1) * 3 + 1) > 1 THEN GOTO rw_retry
 rw_c4:
-    IF g_mon_y(fs_rnd) < g_view_target_y THEN          
+    IF world_y(fs_rnd) < g_view_target_y THEN          
         rw_dir = 4                                     
         GOTO rw_dir_done                               
     END IF
@@ -2105,31 +2105,31 @@ rw_copy:
     DEF SEG = VARSEG(g_tile(1, rw_tile))               
     FOR rw_i = 3 TO 130                                
         g_win_copy_index = g_win_copy_index + 2        
-        g_strip_a(g_win_copy_index) = PEEK(VARPTR(g_tile(rw_i, rw_tile)))       
-        g_strip_a(g_win_copy_index + 1) = PEEK(VARPTR(g_tile(rw_i, rw_tile)) + 1)   
+        strip_buf_a(g_win_copy_index) = PEEK(VARPTR(g_tile(rw_i, rw_tile)))       
+        strip_buf_a(g_win_copy_index + 1) = PEEK(VARPTR(g_tile(rw_i, rw_tile)) + 1)   
     NEXT rw_i                                          
     g_win_copy_index = -1                              
     DEF SEG = VARSEG(g_tile(1, rw_tile2))              
     FOR rw_i = 3 TO 130                                
         g_win_copy_index = g_win_copy_index + 2        
-        g_strip_b(g_win_copy_index) = PEEK(VARPTR(g_tile(rw_i, rw_tile2)))      
-        g_strip_b(g_win_copy_index + 1) = PEEK(VARPTR(g_tile(rw_i, rw_tile2)) + 1)  
+        strip_buf_b(g_win_copy_index) = PEEK(VARPTR(g_tile(rw_i, rw_tile2)))      
+        strip_buf_b(g_win_copy_index + 1) = PEEK(VARPTR(g_tile(rw_i, rw_tile2)) + 1)  
     NEXT rw_i                                          
     DEF SEG                                            
     FOR rw_i = 1 TO 256                                
-        IF g_strip_a(rw_i) = 83 THEN g_strip_a(rw_i) = g_strip_b(rw_i)
+        IF strip_buf_a(rw_i) = 83 THEN strip_buf_a(rw_i) = strip_buf_b(rw_i)
     NEXT rw_i                                          
     rw_i = 2                                           
     DEF SEG = VARSEG(g_tile(1, rw_tile))               
     FOR g_win_copy_index = 1 TO 255 STEP 2             
         rw_i = rw_i + 1                                
-        POKE VARPTR(g_tile(rw_i, rw_tile)), g_strip_a(g_win_copy_index)        
-        POKE VARPTR(g_tile(rw_i, rw_tile)) + 1, g_strip_a(g_win_copy_index + 1)   
+        POKE VARPTR(g_tile(rw_i, rw_tile)), strip_buf_a(g_win_copy_index)        
+        POKE VARPTR(g_tile(rw_i, rw_tile)) + 1, strip_buf_a(g_win_copy_index + 1)   
     NEXT g_win_copy_index                              
     DEF SEG                                            
     clear_window_clock                                 
-    rw_cx& = g_mon_x(fs_rnd)                           
-    rw_cy& = g_mon_y(fs_rnd)                           
+    rw_cx& = world_x(fs_rnd)                           
+    rw_cy& = world_y(fs_rnd)                           
     rw_off1& = (rw_my& - 1) * 1024 + rw_mx&            
     rw_off2& = (rw_cy& - 1) * 1024 + rw_cx&            
     GET #5, rw_off1&, rw_buf                           
@@ -2189,10 +2189,10 @@ rw_dir_3_hit:
     g_gm_hp = g_gm_hp - rw_tmp                   
     page_a                                             
     IF g_gm_hp >= 40 THEN GOTO rw_put6              
-    IF g_gm_hp < 40 THEN g_gm_face = 3             
-    IF g_gm_hp < 25 THEN g_gm_face = 4             
-    IF g_gm_hp < 15 THEN g_gm_face = 5             
-    IF g_gm_hp <= 0 THEN g_gm_face = 6             
+    IF g_gm_hp < 40 THEN gm_face = 3             
+    IF g_gm_hp < 25 THEN gm_face = 4             
+    IF g_gm_hp < 15 THEN gm_face = 5             
+    IF g_gm_hp <= 0 THEN gm_face = 6             
     CLOSE 2                                            
     shift_text_block_fwd                               
     IF g_gm_hp <= 0 THEN SLEEP 2: g_player_dead = 1    
@@ -2202,14 +2202,14 @@ rw_put6:
     FOR rw_py = 89 TO 104                              
         FOR rw_px = 89 TO 104                          
             rw_tile = rw_tile + 1                      
-            IF g_tilemap(rw_tile, g_tileset) = 83 THEN g_marker_buf(rw_tile) = POINT(rw_px, rw_py) ELSE g_marker_buf(rw_tile) = g_tilemap(rw_tile, g_tileset)   
+            IF g_tilemap(rw_tile, player_frame) = 83 THEN marker_buf(rw_tile) = POINT(rw_px, rw_py) ELSE marker_buf(rw_tile) = g_tilemap(rw_tile, player_frame)   
         NEXT rw_px                                     
     NEXT rw_py                                         
     rw_tile = 0                                        
     FOR rw_py = 89 TO 104                              
         FOR rw_px = 89 TO 104                          
             rw_tile = rw_tile + 1                      
-            IF g_tilemap(rw_tile, g_tileset) = 83 THEN PSET (rw_px, rw_py), g_marker_buf(rw_tile) ELSE PSET (rw_px, rw_py), g_tilemap(rw_tile, g_tileset)   
+            IF g_tilemap(rw_tile, player_frame) = 83 THEN PSET (rw_px, rw_py), marker_buf(rw_tile) ELSE PSET (rw_px, rw_py), g_tilemap(rw_tile, player_frame)   
         NEXT rw_px                                     
     NEXT rw_py                                         
     RETURN                                             
@@ -2237,10 +2237,10 @@ rw_dir_4_hit:
     g_losi_hp = g_losi_hp - rw_tmp                   
     page_b                                             
     IF g_losi_hp >= 40 THEN GOTO rw_put               
-    IF g_losi_hp < 40 THEN g_losi_face = 3             
-    IF g_losi_hp < 25 THEN g_losi_face = 4             
-    IF g_losi_hp < 15 THEN g_losi_face = 5             
-    IF g_losi_hp <= 0 THEN g_losi_face = 6             
+    IF g_losi_hp < 40 THEN losi_face = 3             
+    IF g_losi_hp < 25 THEN losi_face = 4             
+    IF g_losi_hp < 15 THEN losi_face = 5             
+    IF g_losi_hp <= 0 THEN losi_face = 6             
     CLOSE 2                                            
     shift_text_block_back                              
     IF g_losi_hp <= 0 THEN SLEEP 2: g_player_dead = 1    
@@ -2252,14 +2252,14 @@ rw_dir_1:
     rw_resp$ = "NO"                                    
     rw_dirstr$ = "E"                                   
     rw_tile = g_map(rw_x, rw_y)                        
-    IF (g_mon_x(fs_rnd) + 1 = g_view_target_x) AND (g_mon_y(fs_rnd) = g_view_target_y) THEN rw_resp$ = "NO": RETURN   
+    IF (world_x(fs_rnd) + 1 = g_view_target_x) AND (world_y(fs_rnd) = g_view_target_y) THEN rw_resp$ = "NO": RETURN   
     rw_tile2 = g_map(rw_x + 1, rw_y)                   
     rw_kind = g_mon_kind(fs_rnd)                       
     rw_kind2 = rw_kind                                 
     rw_tile3 = rw_tile2                                
-    IF (rw_kind2 < 9 AND INSTR(g_walk_cells$, STR$(rw_tile3) + " ")) OR (rw_kind2 = 9 AND INSTR(g_naga_cells$, STR$(rw_tile3) + " ")) THEN   
+    IF (rw_kind2 < 9 AND INSTR(kWalkCells, STR$(rw_tile3) + " ")) OR (rw_kind2 = 9 AND INSTR(kNagaCells, STR$(rw_tile3) + " ")) THEN   
         rw_resp$ = "YES"                               
-        g_mon_x(fs_rnd) = g_mon_x(fs_rnd) + 1          
+        world_x(fs_rnd) = world_x(fs_rnd) + 1          
         rw_fx! = rw_x + 1                              
         rw_fy! = rw_y                                  
         IF rw_tile = 411 OR rw_tile = 421 OR rw_tile = 431 OR rw_tile = 441 OR rw_tile = 451 OR rw_tile = 461 OR rw_tile = 471 OR rw_tile = 481 OR rw_tile = 491 THEN   
@@ -2283,14 +2283,14 @@ rw_dir_2:
     rw_resp$ = "NO"                                    
     rw_dirstr$ = "W"                                   
     rw_tile = g_map(rw_x, rw_y)                        
-    IF (g_mon_x(fs_rnd) - 1 = g_view_target_x) AND (g_mon_y(fs_rnd) = g_view_target_y) THEN rw_resp$ = "NO": RETURN   
+    IF (world_x(fs_rnd) - 1 = g_view_target_x) AND (world_y(fs_rnd) = g_view_target_y) THEN rw_resp$ = "NO": RETURN   
     rw_tile2 = g_map(rw_x - 1, rw_y)                   
     rw_kind = g_mon_kind(fs_rnd)                       
     rw_kind2 = rw_kind                                 
     rw_tile3 = rw_tile2                                
-    IF (rw_kind2 < 9 AND INSTR(g_walk_cells$, STR$(rw_tile3) + " ")) OR (rw_kind2 = 9 AND INSTR(g_naga_cells$, STR$(rw_tile3) + " ")) THEN   
+    IF (rw_kind2 < 9 AND INSTR(kWalkCells, STR$(rw_tile3) + " ")) OR (rw_kind2 = 9 AND INSTR(kNagaCells, STR$(rw_tile3) + " ")) THEN   
         rw_resp$ = "YES"                               
-        g_mon_x(fs_rnd) = g_mon_x(fs_rnd) - 1          
+        world_x(fs_rnd) = world_x(fs_rnd) - 1          
         rw_fx! = rw_x - 1                              
         rw_fy! = rw_y                                  
         IF rw_tile = 413 OR rw_tile = 423 OR rw_tile = 433 OR rw_tile = 443 OR rw_tile = 453 OR rw_tile = 463 OR rw_tile = 473 OR rw_tile = 483 OR rw_tile = 493 THEN   
@@ -2314,14 +2314,14 @@ rw_dir_3:
     rw_resp$ = "NO"                                    
     rw_dirstr$ = "N"                                   
     rw_tile = g_map(rw_x, rw_y)                        
-    IF (g_mon_x(fs_rnd) = g_view_target_x) AND (g_mon_y(fs_rnd) - 1 = g_view_target_y) THEN rw_resp$ = "NO": RETURN   
+    IF (world_x(fs_rnd) = g_view_target_x) AND (world_y(fs_rnd) - 1 = g_view_target_y) THEN rw_resp$ = "NO": RETURN   
     rw_tile2 = g_map(rw_x, rw_y - 1)                   
     rw_kind = g_mon_kind(fs_rnd)                       
     rw_kind2 = rw_kind                                 
     rw_tile3 = rw_tile2                                
-    IF (rw_kind2 < 9 AND INSTR(g_walk_cells$, STR$(rw_tile3) + " ")) OR (rw_kind2 = 9 AND INSTR(g_naga_cells$, STR$(rw_tile3) + " ")) THEN   
+    IF (rw_kind2 < 9 AND INSTR(kWalkCells, STR$(rw_tile3) + " ")) OR (rw_kind2 = 9 AND INSTR(kNagaCells, STR$(rw_tile3) + " ")) THEN   
         rw_resp$ = "YES"                               
-        g_mon_y(fs_rnd) = g_mon_y(fs_rnd) - 1          
+        world_y(fs_rnd) = world_y(fs_rnd) - 1          
         rw_fx! = rw_x                                  
         rw_fy! = rw_y - 1                              
         IF rw_tile = 415 OR rw_tile = 425 OR rw_tile = 435 OR rw_tile = 445 OR rw_tile = 455 OR rw_tile = 465 OR rw_tile = 475 OR rw_tile = 485 OR rw_tile = 495 THEN   
@@ -2345,14 +2345,14 @@ rw_dir_4:
     rw_resp$ = "NO"                                    
     rw_dirstr$ = "S"                                   
     rw_tile = g_map(rw_x, rw_y)                        
-    IF (g_mon_x(fs_rnd) = g_view_target_x) AND (g_mon_y(fs_rnd) + 1 = g_view_target_y) THEN rw_resp$ = "NO": RETURN   
+    IF (world_x(fs_rnd) = g_view_target_x) AND (world_y(fs_rnd) + 1 = g_view_target_y) THEN rw_resp$ = "NO": RETURN   
     rw_tile2 = g_map(rw_x, rw_y + 1)                   
     rw_kind = g_mon_kind(fs_rnd)                       
     rw_kind2 = rw_kind                                 
     rw_tile3 = rw_tile2                                
-    IF (rw_kind2 < 9 AND INSTR(g_walk_cells$, STR$(rw_tile3) + " ")) OR (rw_kind2 = 9 AND INSTR(g_naga_cells$, STR$(rw_tile3) + " ")) THEN   
+    IF (rw_kind2 < 9 AND INSTR(kWalkCells, STR$(rw_tile3) + " ")) OR (rw_kind2 = 9 AND INSTR(kNagaCells, STR$(rw_tile3) + " ")) THEN   
         rw_resp$ = "YES"                               
-        g_mon_y(fs_rnd) = g_mon_y(fs_rnd) + 1          
+        world_y(fs_rnd) = world_y(fs_rnd) + 1          
         rw_fx! = rw_x                                  
         rw_fy! = rw_y + 1                              
         IF rw_tile = 417 OR rw_tile = 427 OR rw_tile = 437 OR rw_tile = 447 OR rw_tile = 457 OR rw_tile = 467 OR rw_tile = 477 OR rw_tile = 487 OR rw_tile = 497 THEN   
@@ -2375,118 +2375,118 @@ rw_dir_4:
 
 
 SUB clear_window_clock ()                              ' 0x07DB3
-    GET (g_crt_src_lo2, g_crt_src_lo)-(g_crt_src_lo2 + 13, g_crt_src_lo + 13), g_sprite_buf(1)   
-    ON g_cursor_shape GOSUB s2h_1, s2h_2, s2h_3, s2h_4, s2h_5, s2h_6, s2h_7, s2h_8, s2h_9, s2h_10   
+    GET (cursor_x, cursor_y)-(cursor_x + 13, cursor_y + 13), g_sprite_buf(1)   
+    ON cursor_shape GOSUB s2h_1, s2h_2, s2h_3, s2h_4, s2h_5, s2h_6, s2h_7, s2h_8, s2h_9, s2h_10   
     g_cursor_blink = g_cursor_blink + 1                        
     IF g_cursor_blink > 32000 THEN g_cursor_blink = 1          
     IF g_cursor_blink / 2 = INT(g_cursor_blink / 2) THEN GOTO cwc_put   
 cwc_wait:
-    t! = TIMER                                         
-    IF TIMER >= t! + 0.01! OR TIMER < 5.0! THEN GOTO cwc_put   
+    step_t = TIMER                                         
+    IF TIMER >= step_t + 0.01! OR TIMER < 5.0! THEN GOTO cwc_put   
     GOTO cwc_wait                                      
 cwc_put:
-    PUT (g_crt_src_lo2, g_crt_src_lo), g_sprite_buf(1), PSET   
+    PUT (cursor_x, cursor_y), g_sprite_buf(1), PSET   
     EXIT SUB                                             
     EXIT SUB                                               
 screen2_handler:
 s2h_1:
 FOR s2h_i = 1 TO 6                                          
 s2h_c = INT(RND(1) * 255)                                      
-LINE (g_crt_src_lo2+4, g_crt_src_lo+8)-(g_crt_src_lo2+12, g_crt_src_lo+8), s2h_c   
-LINE (g_crt_src_lo2+4, g_crt_src_lo+7)-(g_crt_src_lo2+12, g_crt_src_lo+7), s2h_c   
-LINE (g_crt_src_lo2+8, g_crt_src_lo+4)-(g_crt_src_lo2+12, g_crt_src_lo+8), s2h_c   
-LINE (g_crt_src_lo2+8, g_crt_src_lo+3)-(g_crt_src_lo2+12, g_crt_src_lo+7), s2h_c   
-LINE (g_crt_src_lo2+8, g_crt_src_lo+12)-(g_crt_src_lo2+12, g_crt_src_lo+8), s2h_c  
-LINE (g_crt_src_lo2+8, g_crt_src_lo+11)-(g_crt_src_lo2+12, g_crt_src_lo+7), s2h_c  
+LINE (cursor_x+4, cursor_y+8)-(cursor_x+12, cursor_y+8), s2h_c   
+LINE (cursor_x+4, cursor_y+7)-(cursor_x+12, cursor_y+7), s2h_c   
+LINE (cursor_x+8, cursor_y+4)-(cursor_x+12, cursor_y+8), s2h_c   
+LINE (cursor_x+8, cursor_y+3)-(cursor_x+12, cursor_y+7), s2h_c   
+LINE (cursor_x+8, cursor_y+12)-(cursor_x+12, cursor_y+8), s2h_c  
+LINE (cursor_x+8, cursor_y+11)-(cursor_x+12, cursor_y+7), s2h_c  
 NEXT s2h_i                                                  
 RETURN                                                      
 s2h_2:
 FOR s2h_i = 1 TO 6                                          
 s2h_c = INT(RND(1) * 255)                                      
-LINE (g_crt_src_lo2+4, g_crt_src_lo+8)-(g_crt_src_lo2+12, g_crt_src_lo+8), s2h_c   
-LINE (g_crt_src_lo2+4, g_crt_src_lo+7)-(g_crt_src_lo2+12, g_crt_src_lo+7), s2h_c   
-LINE (g_crt_src_lo2+8, g_crt_src_lo+4)-(g_crt_src_lo2+4, g_crt_src_lo+8), s2h_c    
-LINE (g_crt_src_lo2+8, g_crt_src_lo+3)-(g_crt_src_lo2+4, g_crt_src_lo+7), s2h_c    
-LINE (g_crt_src_lo2+8, g_crt_src_lo+11)-(g_crt_src_lo2+4, g_crt_src_lo+7), s2h_c   
-LINE (g_crt_src_lo2+8, g_crt_src_lo+12)-(g_crt_src_lo2+4, g_crt_src_lo+8), s2h_c   
+LINE (cursor_x+4, cursor_y+8)-(cursor_x+12, cursor_y+8), s2h_c   
+LINE (cursor_x+4, cursor_y+7)-(cursor_x+12, cursor_y+7), s2h_c   
+LINE (cursor_x+8, cursor_y+4)-(cursor_x+4, cursor_y+8), s2h_c    
+LINE (cursor_x+8, cursor_y+3)-(cursor_x+4, cursor_y+7), s2h_c    
+LINE (cursor_x+8, cursor_y+11)-(cursor_x+4, cursor_y+7), s2h_c   
+LINE (cursor_x+8, cursor_y+12)-(cursor_x+4, cursor_y+8), s2h_c   
 NEXT s2h_i                                                  
 RETURN                                                      
 s2h_3:
 FOR s2h_i = 1 TO 6                                          
 s2h_c = INT(RND(1) * 255)                                      
-LINE (g_crt_src_lo2+8, g_crt_src_lo+4)-(g_crt_src_lo2+8, g_crt_src_lo+12), s2h_c   
-LINE (g_crt_src_lo2+7, g_crt_src_lo+4)-(g_crt_src_lo2+7, g_crt_src_lo+12), s2h_c   
-LINE (g_crt_src_lo2+4, g_crt_src_lo+8)-(g_crt_src_lo2+8, g_crt_src_lo+4), s2h_c    
-LINE (g_crt_src_lo2+3, g_crt_src_lo+8)-(g_crt_src_lo2+7, g_crt_src_lo+4), s2h_c    
-LINE (g_crt_src_lo2+11, g_crt_src_lo+8)-(g_crt_src_lo2+7, g_crt_src_lo+4), s2h_c   
-LINE (g_crt_src_lo2+12, g_crt_src_lo+8)-(g_crt_src_lo2+8, g_crt_src_lo+4), s2h_c   
+LINE (cursor_x+8, cursor_y+4)-(cursor_x+8, cursor_y+12), s2h_c   
+LINE (cursor_x+7, cursor_y+4)-(cursor_x+7, cursor_y+12), s2h_c   
+LINE (cursor_x+4, cursor_y+8)-(cursor_x+8, cursor_y+4), s2h_c    
+LINE (cursor_x+3, cursor_y+8)-(cursor_x+7, cursor_y+4), s2h_c    
+LINE (cursor_x+11, cursor_y+8)-(cursor_x+7, cursor_y+4), s2h_c   
+LINE (cursor_x+12, cursor_y+8)-(cursor_x+8, cursor_y+4), s2h_c   
 NEXT s2h_i                                                  
 RETURN                                                      
 s2h_4:
 FOR s2h_i = 1 TO 6                                          
 s2h_c = INT(RND(1) * 255)                                      
-LINE (g_crt_src_lo2+8, g_crt_src_lo+4)-(g_crt_src_lo2+8, g_crt_src_lo+12), s2h_c   
-LINE (g_crt_src_lo2+7, g_crt_src_lo+4)-(g_crt_src_lo2+7, g_crt_src_lo+12), s2h_c   
-LINE (g_crt_src_lo2+4, g_crt_src_lo+8)-(g_crt_src_lo2+8, g_crt_src_lo+12), s2h_c   
-LINE (g_crt_src_lo2+3, g_crt_src_lo+8)-(g_crt_src_lo2+7, g_crt_src_lo+12), s2h_c   
-LINE (g_crt_src_lo2+11, g_crt_src_lo+8)-(g_crt_src_lo2+7, g_crt_src_lo+12), s2h_c  
-LINE (g_crt_src_lo2+12, g_crt_src_lo+8)-(g_crt_src_lo2+8, g_crt_src_lo+12), s2h_c  
+LINE (cursor_x+8, cursor_y+4)-(cursor_x+8, cursor_y+12), s2h_c   
+LINE (cursor_x+7, cursor_y+4)-(cursor_x+7, cursor_y+12), s2h_c   
+LINE (cursor_x+4, cursor_y+8)-(cursor_x+8, cursor_y+12), s2h_c   
+LINE (cursor_x+3, cursor_y+8)-(cursor_x+7, cursor_y+12), s2h_c   
+LINE (cursor_x+11, cursor_y+8)-(cursor_x+7, cursor_y+12), s2h_c  
+LINE (cursor_x+12, cursor_y+8)-(cursor_x+8, cursor_y+12), s2h_c  
 NEXT s2h_i                                                  
 RETURN                                                      
 s2h_5:
 FOR s2h_i = 1 TO 6                                          
 s2h_c = INT(RND(1) * 255)                                      
-LINE (g_crt_src_lo2+4, g_crt_src_lo+4)-(g_crt_src_lo2+12, g_crt_src_lo+12), s2h_c  
-LINE (g_crt_src_lo2+4, g_crt_src_lo+4)-(g_crt_src_lo2+4, g_crt_src_lo+8), s2h_c    
-LINE (g_crt_src_lo2+4, g_crt_src_lo+4)-(g_crt_src_lo2+8, g_crt_src_lo+4), s2h_c    
+LINE (cursor_x+4, cursor_y+4)-(cursor_x+12, cursor_y+12), s2h_c  
+LINE (cursor_x+4, cursor_y+4)-(cursor_x+4, cursor_y+8), s2h_c    
+LINE (cursor_x+4, cursor_y+4)-(cursor_x+8, cursor_y+4), s2h_c    
 NEXT s2h_i                                                  
 RETURN                                                      
 s2h_6:
 FOR s2h_i = 1 TO 6                                          
 s2h_c = INT(RND(1) * 255)                                      
-LINE (g_crt_src_lo2+12, g_crt_src_lo+4)-(g_crt_src_lo2+4, g_crt_src_lo+12), s2h_c   
-LINE (g_crt_src_lo2+8, g_crt_src_lo+4)-(g_crt_src_lo2+12, g_crt_src_lo+4), s2h_c    
-LINE (g_crt_src_lo2+12, g_crt_src_lo+4)-(g_crt_src_lo2+12, g_crt_src_lo+8), s2h_c   
+LINE (cursor_x+12, cursor_y+4)-(cursor_x+4, cursor_y+12), s2h_c   
+LINE (cursor_x+8, cursor_y+4)-(cursor_x+12, cursor_y+4), s2h_c    
+LINE (cursor_x+12, cursor_y+4)-(cursor_x+12, cursor_y+8), s2h_c   
 NEXT s2h_i                                                  
 RETURN                                                      
 s2h_7:
 FOR s2h_i = 1 TO 6                                          
 s2h_c = INT(RND(1) * 255)                                      
-LINE (g_crt_src_lo2+4, g_crt_src_lo+12)-(g_crt_src_lo2+12, g_crt_src_lo+4), s2h_c   
-LINE (g_crt_src_lo2+4, g_crt_src_lo+8)-(g_crt_src_lo2+4, g_crt_src_lo+12), s2h_c    
-LINE (g_crt_src_lo2+4, g_crt_src_lo+12)-(g_crt_src_lo2+8, g_crt_src_lo+12), s2h_c   
+LINE (cursor_x+4, cursor_y+12)-(cursor_x+12, cursor_y+4), s2h_c   
+LINE (cursor_x+4, cursor_y+8)-(cursor_x+4, cursor_y+12), s2h_c    
+LINE (cursor_x+4, cursor_y+12)-(cursor_x+8, cursor_y+12), s2h_c   
 NEXT s2h_i                                                  
 RETURN                                                      
 s2h_8:
 FOR s2h_i = 1 TO 6                                          
 s2h_c = INT(RND(1) * 255)                                      
-LINE (g_crt_src_lo2+4, g_crt_src_lo+4)-(g_crt_src_lo2+12, g_crt_src_lo+12), s2h_c   
-LINE (g_crt_src_lo2+8, g_crt_src_lo+12)-(g_crt_src_lo2+12, g_crt_src_lo+12), s2h_c  
-LINE (g_crt_src_lo2+12, g_crt_src_lo+8)-(g_crt_src_lo2+12, g_crt_src_lo+12), s2h_c  
+LINE (cursor_x+4, cursor_y+4)-(cursor_x+12, cursor_y+12), s2h_c   
+LINE (cursor_x+8, cursor_y+12)-(cursor_x+12, cursor_y+12), s2h_c  
+LINE (cursor_x+12, cursor_y+8)-(cursor_x+12, cursor_y+12), s2h_c  
 NEXT s2h_i                                                  
 RETURN                                                      
 s2h_9:
 FOR s2h_i = 1 TO 6                                          
 s2h_c = INT(RND(1) * 255)                                      
-LINE (g_crt_src_lo2+6, g_crt_src_lo+6)-(g_crt_src_lo2+10, g_crt_src_lo+10), s2h_c   
-LINE (g_crt_src_lo2+10, g_crt_src_lo+6)-(g_crt_src_lo2+6, g_crt_src_lo+10), s2h_c   
+LINE (cursor_x+6, cursor_y+6)-(cursor_x+10, cursor_y+10), s2h_c   
+LINE (cursor_x+10, cursor_y+6)-(cursor_x+6, cursor_y+10), s2h_c   
 NEXT s2h_i                                                  
 RETURN                                                      
 s2h_10:
 FOR s2h_i = 1 TO 12                                         
 s2h_c = INT(RND(1) * 255)                                      
 FOR s2h_j = 1 TO 3                                          
-CIRCLE (g_crt_src_lo2+8, g_crt_src_lo+8), s2h_j, s2h_c      
+CIRCLE (cursor_x+8, cursor_y+8), s2h_j, s2h_c      
 NEXT s2h_j                                                  
 NEXT s2h_i                                                  
 RETURN                                                      
 END SUB                                                     
 
 SUB get_desc_a58_elem0_alt ()                          ' 0x088CB
-    DEF SEG = VARSEG(g_pal_buf(0))                     
-    BLOAD "SCREENU3.PLT", VARPTR(g_pal_buf(0))         
+    DEF SEG = VARSEG(palette_buffer(0))                     
+    BLOAD "SCREENU3.PLT", VARPTR(palette_buffer(0))         
     idx = 0                                            
-    DEF SEG = VARSEG(g_pal_buf(0))                     
+    DEF SEG = VARSEG(palette_buffer(0))                     
     FOR j = 0 TO 255                                   
         OUT &H3C8, j                                   
         OUT &H3C9, PEEK(idx)                           
@@ -2549,7 +2549,7 @@ SUB set_graph_mode ()                                  ' 0x08986
     LINE (235, g_work_buf_3d2 - 2)-(296, g_work_buf_3d2 + 64), 111, B   
     shift_text_block_fwd                               
     scan_map_cells                                     
-    IF g_map_view_mode = 1 THEN                            
+    IF raft_view = 1 THEN                            
         PUT (g_cell_x(6), g_cell_y(6)), g_tile(1, 9), PSET   
     ELSE                                               
         PUT (g_cell_x(6), g_cell_y(6)), g_tile(1, g_map(6, 6)), PSET   
@@ -2558,7 +2558,7 @@ SUB set_graph_mode ()                                  ' 0x08986
     FOR y2 = 89 TO 104                                 
         FOR x2 = 89 TO 104                             
             cnt = cnt + 1                              
-            IF g_tilemap(cnt, g_tileset) <> 83 THEN PSET (x2, y2), g_tilemap(cnt, g_tileset)   
+            IF g_tilemap(cnt, player_frame) <> 83 THEN PSET (x2, y2), g_tilemap(cnt, player_frame)   
         NEXT x2                                        
     NEXT y2                                            
     FOR i = 1 TO 5 STEP 2                              
@@ -2588,10 +2588,10 @@ SUB count_cell_types ()                                ' 0x090BF
     NEXT y                                             
     IF cnt > 0 AND g_pal_name$ <> "RED" THEN           
     g_pal_name$ = "RED"                                
-    DEF SEG = VARSEG(g_pal_buf(0))                     
-    BLOAD "SCREENRD.PLT", VARPTR(g_pal_buf(0))         
+    DEF SEG = VARSEG(palette_buffer(0))                     
+    BLOAD "SCREENRD.PLT", VARPTR(palette_buffer(0))         
     idx = 0                                            
-    DEF SEG = VARSEG(g_pal_buf(0))                     
+    DEF SEG = VARSEG(palette_buffer(0))                     
     FOR j = 0 TO 255                                   
         OUT &H3C8, j                                   
         OUT &H3C9, PEEK(idx)                           
@@ -2603,10 +2603,10 @@ SUB count_cell_types ()                                ' 0x090BF
     END IF
     IF cnt = 0 AND g_pal_name$ <> "DARK" THEN          
     g_pal_name$ = "DARK"                               
-    DEF SEG = VARSEG(g_pal_buf(0))                     
-    BLOAD "SCREENDK.PLT", VARPTR(g_pal_buf(0))         
+    DEF SEG = VARSEG(palette_buffer(0))                     
+    BLOAD "SCREENDK.PLT", VARPTR(palette_buffer(0))         
     idx = 0                                            
-    DEF SEG = VARSEG(g_pal_buf(0))                     
+    DEF SEG = VARSEG(palette_buffer(0))                     
     FOR j = 0 TO 255                                   
         OUT &H3C8, j                                   
         OUT &H3C9, PEEK(idx)                           
@@ -2681,11 +2681,11 @@ SUB poll_device ()                                     ' 0x09510
 END SUB                                                
 
 SUB recalc_view_on_scroll ()                           ' 0x0955B
-    g_map(g_view_cell_src_x, g_view_cell_src_y) = g_window_state  
+    g_map(g_view_cell_src_x, g_view_cell_src_y) = view_cell_code  
     g_view_cell_base& = g_view_cell_x                  
     g_view_row_base& = g_view_cell_y                   
     g_view_stride& = (g_view_row_base& - 1) * 1024 + g_view_cell_base&  
-    PUT #1, g_view_stride&, g_window_state             
+    PUT #1, g_view_stride&, view_cell_code             
     g_step_b = 0                                       
     FOR g_view_base2& = g_view_center_y TO g_view_center_y + 10  
         g_step_a = 0                                   
@@ -2697,19 +2697,19 @@ SUB recalc_view_on_scroll ()                           ' 0x0955B
         NEXT g_view_base&                              
     NEXT g_view_base2&                                 
     IF g_reg_0bca = 1 THEN g_reg_0bca = 0             
-    IF g_look_flag_bba = 1 THEN                        
+    IF look_side = 1 THEN                        
         g_view_cell_x = g_view_target_x + 1            
         g_view_cell_y = g_view_target_y                
     END IF
-    IF g_look_flag_bba = 2 THEN                        
+    IF look_side = 2 THEN                        
         g_view_cell_x = g_view_target_x - 1            
         g_view_cell_y = g_view_target_y                
     END IF
-    IF g_look_flag_bba = 3 THEN                        
+    IF look_side = 3 THEN                        
         g_view_cell_x = g_view_target_x                
         g_view_cell_y = g_view_target_y - 1            
     END IF
-    IF g_look_flag_bba = 4 THEN                        
+    IF look_side = 4 THEN                        
         g_view_cell_x = g_view_target_x                
         g_view_cell_y = g_view_target_y + 1            
     END IF
@@ -2718,35 +2718,35 @@ SUB recalc_view_on_scroll ()                           ' 0x0955B
     g_view_cell_src_x = g_view_cell_x - g_view_center_x + 1  
     g_view_cell_src_y = g_view_cell_y - g_view_center_y + 1  
     g_view_stride& = (g_view_row_base& - 1) * 1024 + g_view_cell_base&  
-    GET #1, g_view_stride&, g_window_state             
+    GET #1, g_view_stride&, view_cell_code             
     FOR rvs_i = 1 TO 130                               
-        g_tile(rvs_i, g_const_401) = g_move_tiles(rvs_i, g_move_step_tile)  
+        g_tile(rvs_i, g_const_401) = g_move_tiles(rvs_i, step_frame_tile)  
     NEXT rvs_i                                         
     g_const_401 = 401                                  
     g_win_copy_index = -1                              
     DEF SEG = VARSEG(g_tile(1, g_const_401))           
     FOR rvs_j = 3 TO 130                               
         g_win_copy_index = g_win_copy_index + 2        
-        g_strip_a(g_win_copy_index) = PEEK(VARPTR(g_tile(rvs_j, g_const_401)))  
-        g_strip_a(g_win_copy_index + 1) = PEEK(VARPTR(g_tile(rvs_j, g_const_401)) + 1)  
+        strip_buf_a(g_win_copy_index) = PEEK(VARPTR(g_tile(rvs_j, g_const_401)))  
+        strip_buf_a(g_win_copy_index + 1) = PEEK(VARPTR(g_tile(rvs_j, g_const_401)) + 1)  
     NEXT rvs_j                                         
     g_win_copy_index = -1                              
-    DEF SEG = VARSEG(g_tile(1, g_window_state))        
+    DEF SEG = VARSEG(g_tile(1, view_cell_code))        
     FOR rvs_j = 3 TO 130                               
         g_win_copy_index = g_win_copy_index + 2        
-        g_strip_a(g_win_copy_index) = PEEK(VARPTR(g_tile(rvs_j, g_window_state)))  
-        g_strip_b(g_win_copy_index + 1) = PEEK(VARPTR(g_tile(rvs_j, g_window_state)) + 1)  
+        strip_buf_a(g_win_copy_index) = PEEK(VARPTR(g_tile(rvs_j, view_cell_code)))  
+        strip_buf_b(g_win_copy_index + 1) = PEEK(VARPTR(g_tile(rvs_j, view_cell_code)) + 1)  
     NEXT rvs_j                                         
     DEF SEG                                            
     FOR rvs_j = 1 TO 256                               
-        IF g_strip_a(rvs_j) = 83 THEN g_strip_a(rvs_j) = g_strip_b(rvs_j)  
+        IF strip_buf_a(rvs_j) = 83 THEN strip_buf_a(rvs_j) = strip_buf_b(rvs_j)  
     NEXT rvs_j                                         
     rvs_j = 2                                          
     DEF SEG = VARSEG(g_tile(1, g_const_401))           
     FOR g_win_copy_index = 1 TO 255 STEP 2             
         rvs_j = rvs_j + 1                              
-        POKE VARPTR(g_tile(rvs_j, g_const_401)), g_strip_a(g_win_copy_index)  
-        POKE VARPTR(g_tile(rvs_j, g_const_401)) + 1, g_strip_a(g_win_copy_index + 1)  
+        POKE VARPTR(g_tile(rvs_j, g_const_401)), strip_buf_a(g_win_copy_index)  
+        POKE VARPTR(g_tile(rvs_j, g_const_401)) + 1, strip_buf_a(g_win_copy_index + 1)  
     NEXT g_win_copy_index                              
     DEF SEG                                            
     g_map(g_view_cell_src_x, g_view_cell_src_y) = g_const_401  
@@ -2773,7 +2773,7 @@ SUB recalc_view_on_scroll ()                           ' 0x0955B
     FOR rvs_y = 89 TO 104                              
         FOR rvs_x = 89 TO 104                          
             rvs_j = rvs_j + 1                          
-            IF g_tilemap(rvs_j, g_tileset) <> 83 THEN PSET (rvs_x, rvs_y), g_tilemap(rvs_j, g_tileset)  
+            IF g_tilemap(rvs_j, player_frame) <> 83 THEN PSET (rvs_x, rvs_y), g_tilemap(rvs_j, player_frame)  
         NEXT rvs_x                                     
     NEXT rvs_y                                         
 rvs_sound:
@@ -2790,7 +2790,7 @@ SUB pause_and_menu ()                                  ' 0x09B6D
     pm_y = g_view_center_y                             
     LOCATE 1, 1                                        
     INPUT "TELE (XYOU,YYOU,1-1014)"; pm_x2, pm_y2      
-    g_look_flag_bba = 4                                
+    look_side = 4                                
     IF pm_x2 < 1 THEN                                  
         BEEP                                           
         g_view_center_x = pm_x                         
@@ -2824,11 +2824,11 @@ SUB pause_and_menu ()                                  ' 0x09B6D
     g_view_target_x = g_view_center_x + 5              
     g_view_target_y = g_view_center_y + 5              
     g_reg_0bca = 1                                     
-    g_map(g_view_cell_src_x, g_view_cell_src_y) = g_window_state  
+    g_map(g_view_cell_src_x, g_view_cell_src_y) = view_cell_code  
     g_view_cell_base& = g_view_cell_x                  
     g_view_row_base& = g_view_cell_y                   
     g_view_stride& = (g_view_row_base& - 1) * 1024 + g_view_cell_base&  
-    PUT #1, g_view_stride&, g_window_state             
+    PUT #1, g_view_stride&, view_cell_code             
     g_step_b = 0                                       
     FOR g_view_base2& = g_view_center_y TO g_view_center_y + 10  
         g_step_a = 0                                   
@@ -2840,19 +2840,19 @@ SUB pause_and_menu ()                                  ' 0x09B6D
         NEXT g_view_base&                              
     NEXT g_view_base2&                                 
     IF g_reg_0bca = 1 THEN g_reg_0bca = 0             
-    IF g_look_flag_bba = 1 THEN                        
+    IF look_side = 1 THEN                        
         g_view_cell_x = g_view_target_x + 1            
         g_view_cell_y = g_view_target_y                
     END IF
-    IF g_look_flag_bba = 2 THEN                        
+    IF look_side = 2 THEN                        
         g_view_cell_x = g_view_target_x - 1            
         g_view_cell_y = g_view_target_y                
     END IF
-    IF g_look_flag_bba = 3 THEN                        
+    IF look_side = 3 THEN                        
         g_view_cell_x = g_view_target_x                
         g_view_cell_y = g_view_target_y - 1            
     END IF
-    IF g_look_flag_bba = 4 THEN                        
+    IF look_side = 4 THEN                        
         g_view_cell_x = g_view_target_x                
         g_view_cell_y = g_view_target_y + 1            
     END IF
@@ -2861,35 +2861,35 @@ SUB pause_and_menu ()                                  ' 0x09B6D
     g_view_cell_src_x = g_view_cell_x - g_view_center_x + 1  
     g_view_cell_src_y = g_view_cell_y - g_view_center_y + 1  
     g_view_stride& = (g_view_row_base& - 1) * 1024 + g_view_cell_base&  
-    GET #1, g_view_stride&, g_window_state             
+    GET #1, g_view_stride&, view_cell_code             
     FOR pm_i = 1 TO 130                                
-        g_tile(pm_i, g_const_401) = g_move_tiles(pm_i, g_move_step_tile)  
+        g_tile(pm_i, g_const_401) = g_move_tiles(pm_i, step_frame_tile)  
     NEXT pm_i                                          
     g_const_401 = 401                                  
     g_win_copy_index = -1                              
     DEF SEG = VARSEG(g_tile(1, g_const_401))           
     FOR pm_j = 3 TO 130                                
         g_win_copy_index = g_win_copy_index + 2        
-        g_strip_a(g_win_copy_index) = PEEK(VARPTR(g_tile(pm_j, g_const_401)))  
-        g_strip_a(g_win_copy_index + 1) = PEEK(VARPTR(g_tile(pm_j, g_const_401)) + 1)  
+        strip_buf_a(g_win_copy_index) = PEEK(VARPTR(g_tile(pm_j, g_const_401)))  
+        strip_buf_a(g_win_copy_index + 1) = PEEK(VARPTR(g_tile(pm_j, g_const_401)) + 1)  
     NEXT pm_j                                          
     g_win_copy_index = -1                              
-    DEF SEG = VARSEG(g_tile(1, g_window_state))        
+    DEF SEG = VARSEG(g_tile(1, view_cell_code))        
     FOR pm_j = 3 TO 130                                
         g_win_copy_index = g_win_copy_index + 2        
-        g_strip_b(g_win_copy_index) = PEEK(VARPTR(g_tile(pm_j, g_window_state)))  
-        g_strip_b(g_win_copy_index + 1) = PEEK(VARPTR(g_tile(pm_j, g_window_state)) + 1)  
+        strip_buf_b(g_win_copy_index) = PEEK(VARPTR(g_tile(pm_j, view_cell_code)))  
+        strip_buf_b(g_win_copy_index + 1) = PEEK(VARPTR(g_tile(pm_j, view_cell_code)) + 1)  
     NEXT pm_j                                          
     DEF SEG                                            
     FOR pm_j = 1 TO 256                                
-        IF g_strip_a(pm_j) = 83 THEN g_strip_a(pm_j) = g_strip_b(pm_j)  
+        IF strip_buf_a(pm_j) = 83 THEN strip_buf_a(pm_j) = strip_buf_b(pm_j)  
     NEXT pm_j                                          
     pm_j = 2                                           
     DEF SEG = VARSEG(g_tile(1, g_const_401))           
     FOR g_win_copy_index = 1 TO 255 STEP 2             
         pm_j = pm_j + 1                                
-        POKE VARPTR(g_tile(pm_j, g_const_401)), g_strip_a(g_win_copy_index)  
-        POKE VARPTR(g_tile(pm_j, g_const_401)) + 1, g_strip_a(g_win_copy_index + 1)  
+        POKE VARPTR(g_tile(pm_j, g_const_401)), strip_buf_a(g_win_copy_index)  
+        POKE VARPTR(g_tile(pm_j, g_const_401)) + 1, strip_buf_a(g_win_copy_index + 1)  
     NEXT g_win_copy_index                              
     DEF SEG                                            
     g_map(g_view_cell_src_x, g_view_cell_src_y) = g_const_401  
@@ -2901,7 +2901,7 @@ SUB pause_and_menu ()                                  ' 0x09B6D
     FOR pm_py = 89 TO 104                              
         FOR pm_px = 89 TO 104                          
             pm_j = pm_j + 1                            
-            IF g_tilemap(pm_j, g_tileset) <> 83 THEN PSET (pm_px, pm_py), g_tilemap(pm_j, g_tileset)  
+            IF g_tilemap(pm_j, player_frame) <> 83 THEN PSET (pm_px, pm_py), g_tilemap(pm_j, player_frame)  
         NEXT pm_px                                     
     NEXT pm_py                                         
     set_graph_mode                                     
@@ -2917,7 +2917,7 @@ END TYPE
 
 SUB switch_view_mode ()                                ' 0x0A1FC
     DIM hd AS hitdoor_rec
-    g_view_toggle_bbc = 1                              
+    view_recalc = 1                              
     g_reg_0bca = 0                                     
     IF g_player_dead = 1 THEN                             
         hd.hd_x = g_view_target_x                      
@@ -2947,21 +2947,21 @@ svm_compare:
             g_reg_0bca = 1                             
             g_view_target_x = hd.hd_cx                 
             g_view_target_y = hd.hd_cy                 
-            g_look_flag_bba = hd.hd_l                  
+            look_side = hd.hd_l                  
             g_view_center_x = g_view_target_x - 5      
             g_view_center_y = g_view_target_y - 5      
-            g_view_toggle_bbc = 2                      
+            view_recalc = 2                      
             EXIT SUB                                   
         END IF
     NEXT idx                                           
 END SUB                                                
 
 SUB anim_tick ()                                       ' 0x0A406
-g_anim_phase = g_anim_phase + 1                    
+clock_minute = clock_minute + 1                    
 g_frame_counter& = g_frame_counter& + 1            
-IF g_anim_phase > 59 THEN                          
-g_anim_phase = 0                               
-g_anim_aux = g_anim_aux + 1                    
+IF clock_minute > 59 THEN                          
+clock_minute = 0                               
+clock_hour = clock_hour + 1                    
 GOSUB anim_wrap                                
 END IF
 IF g_pal_name$ <> "NORM" THEN GOTO at_skip       
@@ -2969,8 +2969,8 @@ anim_step_key_2efe
 at_skip:
 EXIT SUB                                           
 anim_wrap:
-IF g_anim_aux > 24 THEN                            
-g_anim_aux = 1                                 
+IF clock_hour > 24 THEN                            
+clock_hour = 1                                 
 g_frame_counter& = 1                           
 END IF
 RETURN                                             
@@ -3054,22 +3054,22 @@ CLOSE #1
 EXIT SUB                                               
 END SUB                                                
 
-SUB fatal_exit ()                                      ' 0x0A84C
-    g_step_guard = g_step_guard + 1                    
-    IF g_step_guard > 32000 THEN                       
-        g_step_guard = 1                               
+SUB cell_anim_tick ()                                      ' 0x0A84C
+    anim_tick_count = anim_tick_count + 1                    
+    IF anim_tick_count > 32000 THEN                       
+        anim_tick_count = 1                               
     END IF
-    IF g_step_guard / g_reg_0bc4 = INT(g_step_guard / g_reg_0bc4) THEN GOSUB 2790  
-    IF g_step_guard / g_reg_0bc4 = INT(g_step_guard / g_reg_0bc4) THEN GOSUB 2883  
+    IF anim_tick_count / anim_period = INT(anim_tick_count / anim_period) THEN GOSUB 2790  
+    IF anim_tick_count / anim_period = INT(anim_tick_count / anim_period) THEN GOSUB 2883  
     EXIT SUB                                           
 game_step:
     text_block_mode1                                   
-2790 g_game_state = g_game_state + 1                   
-    IF g_game_state > 7 THEN                           
-        g_game_state = 1                               
+2790 cell_anim_frame = cell_anim_frame + 1                   
+    IF cell_anim_frame > 7 THEN                           
+        cell_anim_frame = 1                               
     END IF
-    gs_flag = 0                                        
-    update_view_sizes                                  
+    danger_flag = 0                                        
+    update_accent_colors                                  
     FOR gs_j = 1 TO 11                                 
     FOR gs_i = 1 TO 11                                 
     gs_val = g_map(gs_i, gs_j)                         
@@ -3098,56 +3098,56 @@ game_step:
         PUT (g_cell_x(gs_i), g_cell_y(gs_j)), g_tile(1, INT(RND(1) * 3 + 1) + 89), PSET  
     END IF
     IF gs_val = 41 THEN                                
-        PUT (g_cell_x(gs_i), g_cell_y(gs_j)), g_a1fe(1, g_game_state), PSET  
-        gs_flag = 1                                    
+        PUT (g_cell_x(gs_i), g_cell_y(gs_j)), g_a1fe(1, cell_anim_frame), PSET  
+        danger_flag = 1                                    
     END IF
     IF gs_val = 42 THEN                                
-        PUT (g_cell_x(gs_i), g_cell_y(gs_j)), g_a22c(1, g_game_state), PSET  
-        gs_flag = 1                                    
+        PUT (g_cell_x(gs_i), g_cell_y(gs_j)), g_a22c(1, cell_anim_frame), PSET  
+        danger_flag = 1                                    
     END IF
     IF gs_val = 43 THEN                                
-        PUT (g_cell_x(gs_i), g_cell_y(gs_j)), g_a25a(1, g_game_state), PSET  
-        gs_flag = 1                                    
+        PUT (g_cell_x(gs_i), g_cell_y(gs_j)), g_a25a(1, cell_anim_frame), PSET  
+        danger_flag = 1                                    
     END IF
     IF gs_val = 44 THEN                                
-        PUT (g_cell_x(gs_i), g_cell_y(gs_j)), g_a288(1, g_game_state), PSET  
-        gs_flag = 1                                    
+        PUT (g_cell_x(gs_i), g_cell_y(gs_j)), g_a288(1, cell_anim_frame), PSET  
+        danger_flag = 1                                    
     END IF
     IF gs_val = 52 THEN                                
-        PUT (g_cell_x(gs_i), g_cell_y(gs_j)), g_a2b6(1, g_game_state), PSET  
-        gs_flag = 1                                    
+        PUT (g_cell_x(gs_i), g_cell_y(gs_j)), g_a2b6(1, cell_anim_frame), PSET  
+        danger_flag = 1                                    
     END IF
     IF gs_val = 51 THEN                                
-        PUT (g_cell_x(gs_i), g_cell_y(gs_j)), g_a2e4(1, g_game_state), PSET  
-        gs_flag = 1                                    
+        PUT (g_cell_x(gs_i), g_cell_y(gs_j)), g_a2e4(1, cell_anim_frame), PSET  
+        danger_flag = 1                                    
     END IF
     IF gs_val = 54 THEN                                
-        PUT (g_cell_x(gs_i), g_cell_y(gs_j)), g_a312(1, g_game_state), PSET  
-        gs_flag = 1                                    
+        PUT (g_cell_x(gs_i), g_cell_y(gs_j)), g_a312(1, cell_anim_frame), PSET  
+        danger_flag = 1                                    
     END IF
     IF gs_val = 53 THEN                                
-        PUT (g_cell_x(gs_i), g_cell_y(gs_j)), g_a340(1, g_game_state), PSET  
-        gs_flag = 1                                    
+        PUT (g_cell_x(gs_i), g_cell_y(gs_j)), g_a340(1, cell_anim_frame), PSET  
+        danger_flag = 1                                    
     END IF
-    IF gs_val = 202 AND g_game_state = 1 THEN          
+    IF gs_val = 202 AND cell_anim_frame = 1 THEN          
         PUT (g_cell_x(gs_i), g_cell_y(gs_j)), g_tile(1, 202), PSET  
     END IF
-    IF gs_val = 202 AND g_game_state = 2 THEN          
+    IF gs_val = 202 AND cell_anim_frame = 2 THEN          
         PUT (g_cell_x(gs_i), g_cell_y(gs_j)), g_tile(1, 203), PSET  
     END IF
-    IF gs_val = 202 AND g_game_state = 3 THEN          
+    IF gs_val = 202 AND cell_anim_frame = 3 THEN          
         PUT (g_cell_x(gs_i), g_cell_y(gs_j)), g_tile(1, 204), PSET  
     END IF
-    IF gs_val = 202 AND g_game_state = 4 THEN          
+    IF gs_val = 202 AND cell_anim_frame = 4 THEN          
         PUT (g_cell_x(gs_i), g_cell_y(gs_j)), g_tile(1, 205), PSET  
     END IF
-    IF gs_val = 202 AND g_game_state = 5 THEN          
+    IF gs_val = 202 AND cell_anim_frame = 5 THEN          
         PUT (g_cell_x(gs_i), g_cell_y(gs_j)), g_tile(1, 206), PSET  
     END IF
-    IF gs_val = 202 AND g_game_state = 6 THEN          
+    IF gs_val = 202 AND cell_anim_frame = 6 THEN          
         PUT (g_cell_x(gs_i), g_cell_y(gs_j)), g_tile(1, 207), PSET  
     END IF
-    IF gs_val = 202 AND g_game_state = 7 THEN          
+    IF gs_val = 202 AND cell_anim_frame = 7 THEN          
         PUT (g_cell_x(gs_i), g_cell_y(gs_j)), g_tile(1, 208), PSET  
     END IF
     IF gs_val = 341 OR gs_val = 342 THEN               
@@ -3167,9 +3167,9 @@ game_step:
         GOSUB 2910                                     
     END IF
     IF gs_val = 317 OR gs_val = 337 THEN               
-        ON INT(RND(1)*2+1) GOSUB gs317_blk, gs337_blk  
+        ON INT(RND(1)*2+1) GOSUB block_317, block_337  
     END IF
-    IF g_step_guard / 7 <> INT(g_step_guard / 7) THEN GOTO gs_next_cell  
+    IF anim_tick_count / 7 <> INT(anim_tick_count / 7) THEN GOTO gs_next_cell  
     IF gs_val = 118 THEN                               
         PUT (g_cell_x(gs_i), g_cell_y(gs_j)), g_tile(1, 119), PSET  
         SOUND 100, 1                                   
@@ -3184,18 +3184,18 @@ game_step:
 gs_next_cell:
     NEXT gs_i                                          
     NEXT gs_j                                          
-    IF gs_flag = 1 THEN                                
+    IF danger_flag = 1 THEN                                
         GOSUB 46123                                    
     END IF
     RETURN                                             
-2883 gs_flag = 0                                       
+2883 danger_flag = 0                                       
     gs_cnt = 0                                         
     FOR gs_j = 1 TO 11                                 
     FOR gs_i = 1 TO 11                                 
     gs_val = g_map(gs_i, gs_j)                         
     IF gs_val = 171 OR gs_val = 172 OR gs_val = 173 THEN  
         PUT (g_cell_x(gs_i), g_cell_y(gs_j)), g_tile(1, INT(RND(1)*3+1)+170), PSET  
-        gs_flag = 1                                    
+        danger_flag = 1                                    
         gs_cnt = gs_cnt + 1                            
     END IF
     IF gs_val > 201 AND gs_val < 209 THEN              
@@ -3211,25 +3211,25 @@ gs_next_cell:
     END IF
     IF gs_val = 256 OR gs_val = 257 OR gs_val = 258 THEN  
         PUT (g_cell_x(gs_i), g_cell_y(gs_j)), g_tile(1, INT(RND(1)*3+1)+255), PSET  
-        gs_flag = 2                                    
+        danger_flag = 2                                    
         gs_cnt = gs_cnt + 1                            
     END IF
     IF gs_val = 114 OR gs_val = 115 OR gs_val = 116 THEN  
         PUT (g_cell_x(gs_i), g_cell_y(gs_j)), g_tile(1, INT(RND(1)*3+1)+113), PSET  
-        gs_flag = 2                                    
+        danger_flag = 2                                    
         gs_cnt = gs_cnt + 1                            
     END IF
     NEXT gs_i                                          
     NEXT gs_j                                          
-    IF gs_flag <> 0 THEN                               
-        ON gs_flag GOSUB gs_snd_a, gs_snd_b            
+    IF danger_flag <> 0 THEN                               
+        ON danger_flag GOSUB snd_danger_quiet, snd_danger_loud            
     END IF
     IF gs_cnt > 0 AND g_pal_name$ <> "RED" AND g_view_target_y > 768 THEN  
         g_pal_name$ = "RED"                            
-        DEF SEG = VARSEG(g_pal_buf(0))                 
-        BLOAD "SCREENRD.PLT", VARPTR(g_pal_buf(0))     
+        DEF SEG = VARSEG(palette_buffer(0))                 
+        BLOAD "SCREENRD.PLT", VARPTR(palette_buffer(0))     
         gs_idx = 0                                     
-        DEF SEG = VARSEG(g_pal_buf(0))                 
+        DEF SEG = VARSEG(palette_buffer(0))                 
         FOR gs_k = 0 TO 255                            
             OUT &H3C8, gs_k                            
             OUT &H3C9, PEEK(gs_idx)                    
@@ -3241,10 +3241,10 @@ gs_next_cell:
     END IF                                             
     IF gs_cnt = 0 AND g_pal_name$ <> "DARK" AND g_view_target_y > 768 THEN  
         g_pal_name$ = "DARK"                           
-        DEF SEG = VARSEG(g_pal_buf(0))                 
-        BLOAD "SCREENDK.PLT", VARPTR(g_pal_buf(0))     
+        DEF SEG = VARSEG(palette_buffer(0))                 
+        BLOAD "SCREENDK.PLT", VARPTR(palette_buffer(0))     
         gs_idx = 0                                     
-        DEF SEG = VARSEG(g_pal_buf(0))                 
+        DEF SEG = VARSEG(palette_buffer(0))                 
         FOR gs_k = 0 TO 255                            
             OUT &H3C8, gs_k                            
             OUT &H3C9, PEEK(gs_idx)                    
@@ -3255,21 +3255,21 @@ gs_next_cell:
         DEF SEG                                        
     END IF                                             
 RETURN                                                 
-gs317_blk:
+block_317:
     PUT (g_cell_x(gs_i), g_cell_y(gs_j)), g_tile(1, 317), PSET   
     GOSUB 2920                                         
 RETURN                                                 
-gs337_blk:
+block_337:
     PUT (g_cell_x(gs_i), g_cell_y(gs_j)), g_tile(1, 337), PSET   
     GOSUB 2930                                         
 RETURN                                                 
 46123 REM 0xBA0F
     SOUND INT(RND(1) * 4000) + 2000, 0.05              
 RETURN                                                 
-gs_snd_a:
+snd_danger_quiet:
     SOUND INT(RND(1) * 55 + 1) + 350, 0.05             
 RETURN                                                 
-gs_snd_b:
+snd_danger_loud:
     SOUND INT(RND(1) * 200 + 10) + 800, 0.06           
 RETURN                                                 
 2920 REM 0xBABE

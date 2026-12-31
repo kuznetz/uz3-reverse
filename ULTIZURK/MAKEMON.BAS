@@ -27,13 +27,13 @@ COMMON SHARED g_mon6()               ' DGROUP:04F4 - sprites of kind 6 (130x8)
 COMMON SHARED g_mon7()               ' DGROUP:0522 - sprites of kind 7 (130x8)
 COMMON SHARED g_mon8()               ' DGROUP:0550 - sprites of kind 8 (130x8)
 COMMON SHARED g_mon9()               ' DGROUP:057E - sprites of kind 9 (130x8)
-COMMON SHARED g_mon_x()              ' DGROUP:05AC - screen X of monster p
-COMMON SHARED g_mon_y()              ' DGROUP:05DA - screen Y of monster p
+COMMON SHARED world_x()              ' DGROUP:05AC - screen X of monster p
+COMMON SHARED world_y()              ' DGROUP:05DA - screen Y of monster p
 COMMON SHARED g_mon_hp()             ' DGROUP:0608 - HP of monster p
 COMMON SHARED g_mon_kind()           ' DGROUP:0636 - kind of monster p (1..9)
 COMMON SHARED g_mon_dmg()            ' DGROUP:0664 - damage of monster p
-COMMON SHARED g_strip_a()            ' DGROUP:06C0 - byte strip (256)
-COMMON SHARED g_strip_b()            ' DGROUP:06EE - byte strip (256)
+COMMON SHARED strip_buf_a()            ' DGROUP:06C0 - byte strip (256)
+COMMON SHARED strip_buf_b()            ' DGROUP:06EE - byte strip (256)
 
 ' --- scalars ---
 COMMON SHARED g_monsters_frozen      ' DGROUP:0BBE
@@ -41,23 +41,23 @@ COMMON SHARED g_view_center_x        ' DGROUP:0BDA
 COMMON SHARED g_view_center_y        ' DGROUP:0BDC
 COMMON SHARED g_view_target_x        ' DGROUP:0BDE
 COMMON SHARED g_view_target_y        ' DGROUP:0BE0
-COMMON SHARED g_monsters_unlocked    ' DGROUP:0BE4
+COMMON SHARED monsters_unlocked    ' DGROUP:0BE4
 COMMON SHARED g_win_copy_index       ' DGROUP:0C00
 COMMON SHARED g_monsters_active      ' DGROUP:0C08
-COMMON SHARED g_flee_timer           ' DGROUP:0C0A - batch countdown
-COMMON SHARED g_batch_size           ' DGROUP:0C0C - number of creatures in batch
-COMMON SHARED g_map_view_mode        ' DGROUP:0C0E
-COMMON SHARED g_gm_face              ' DGROUP:0C38 (state code)
-COMMON SHARED g_losi_face            ' DGROUP:0C46 (state code)
+COMMON SHARED flee_timer           ' DGROUP:0C0A - batch flee_timer
+COMMON SHARED batch_size           ' DGROUP:0C0C - number of creatures in batch
+COMMON SHARED raft_view        ' DGROUP:0C0E
+COMMON SHARED gm_face              ' DGROUP:0C38 (state code)
+COMMON SHARED losi_face            ' DGROUP:0C46 (state code)
 
 SUB make_monsters ()
 ' BC assigns local slots on first use: n -0x16, x -0x18, y -0x1a,
 ' bs -0x1e, p -0x20, r -0x22, i -0x24, j -0x26, w -0x40, v -0x42, p& -0x3e,
 ' xx& -0x36, yy& -0x3a, k -0x86, sel -0x9a... (frame 0x86 = 67 slots).
 IF g_monsters_active = 1 THEN GOTO done
-IF g_monsters_unlocked = 0 THEN GOTO done
-IF g_map_view_mode = 1 THEN GOTO done
-g_batch_size = INT(RND(1) * 7) + 1
+IF monsters_unlocked = 0 THEN GOTO done
+IF raft_view = 1 THEN GOTO done
+batch_size = INT(RND(1) * 7) + 1
 g_monsters_frozen = 0
 ON INT(RND(1) * 5) + 1 GOTO kind1, kind2, kind3, kind4, kind5
 
@@ -119,8 +119,8 @@ GOTO done
 ' ================= batch 1: kinds 1..3, cells 11..20 =================
 batch1:
 g_monsters_active = 1
-g_flee_timer = 50
-FOR p = 1 TO g_batch_size
+flee_timer = 50
+FOR p = 1 TO batch_size
     bs = p * 10 + 400
     g_mon_kind(p) = INT(RND(1) * 3) + 1
     IF g_mon_kind(p) = 1 THEN
@@ -144,18 +144,18 @@ FOR p = 1 TO g_batch_size
         NEXT i
     NEXT j
 NEXT p
-FOR p = 1 TO g_batch_size
+FOR p = 1 TO batch_size
     bs = p * 10 + 400
     r = INT(RND(1) * 8 + 1)
 retry1:
     x = INT(RND(1) * 11) + 1
     y = INT(RND(1) * 11) + 1
     IF g_map(x, y) < 11 OR g_map(x, y) > 20 THEN GOTO retry1
-    g_mon_x(p) = g_view_center_x + x - 1
-    g_mon_y(p) = g_view_center_y + y - 1
-    IF g_mon_x(p) = g_view_target_x AND g_mon_y(p) = g_view_target_y THEN GOTO retry1
-    xx& = g_mon_x(p)
-    yy& = g_mon_y(p)
+    world_x(p) = g_view_center_x + x - 1
+    world_y(p) = g_view_center_y + y - 1
+    IF world_x(p) = g_view_target_x AND world_y(p) = g_view_target_y THEN GOTO retry1
+    xx& = world_x(p)
+    yy& = world_y(p)
     p& = xx& + (yy& - 1) * 1024
     GET #1, p&, w
     GOSUB copy_window_cells
@@ -171,8 +171,8 @@ GOTO done
 ' ================= batch 2: kinds 5..7, cells 1..5 =================
 batch2:
 g_monsters_active = 1
-g_flee_timer = 50
-FOR p = 1 TO g_batch_size
+flee_timer = 50
+FOR p = 1 TO batch_size
     bs = p * 10 + 400
     g_mon_kind(p) = INT(RND(1) * 3) + 1
     g_mon_kind(p) = g_mon_kind(p) + 4
@@ -197,18 +197,18 @@ FOR p = 1 TO g_batch_size
         NEXT i
     NEXT j
 NEXT p
-FOR p = 1 TO g_batch_size
+FOR p = 1 TO batch_size
     bs = p * 10 + 400
     r = INT(RND(1) * 8 + 1)
 retry2:
     x = INT(RND(1) * 11) + 1
     y = INT(RND(1) * 11) + 1
     IF g_map(x, y) < 1 OR g_map(x, y) > 5 THEN GOTO retry2
-    g_mon_x(p) = g_view_center_x + x - 1
-    g_mon_y(p) = g_view_center_y + y - 1
-    IF g_mon_x(p) = g_view_target_x AND g_mon_y(p) = g_view_target_y THEN GOTO retry2
-    xx& = g_mon_x(p)
-    yy& = g_mon_y(p)
+    world_x(p) = g_view_center_x + x - 1
+    world_y(p) = g_view_center_y + y - 1
+    IF world_x(p) = g_view_target_x AND world_y(p) = g_view_target_y THEN GOTO retry2
+    xx& = world_x(p)
+    yy& = world_y(p)
     p& = xx& + (yy& - 1) * 1024
     GET #1, p&, w
     GOSUB copy_window_cells
@@ -224,8 +224,8 @@ GOTO done
 ' ================= batch 3: kind 4, cells 73..75 =================
 batch3:
 g_monsters_active = 1
-g_flee_timer = 50
-FOR p = 1 TO g_batch_size
+flee_timer = 50
+FOR p = 1 TO batch_size
     bs = p * 10 + 400
     g_mon_kind(p) = 4
     g_mon_hp(p) = 500
@@ -237,18 +237,18 @@ FOR p = 1 TO g_batch_size
         NEXT i
     NEXT j
 NEXT p
-FOR p = 1 TO g_batch_size
+FOR p = 1 TO batch_size
     bs = p * 10 + 400
     r = INT(RND(1) * 8 + 1)
 retry3:
     x = INT(RND(1) * 11) + 1
     y = INT(RND(1) * 11) + 1
     IF g_map(x, y) < 73 OR g_map(x, y) > 75 THEN GOTO retry3
-    g_mon_x(p) = g_view_center_x + x - 1
-    g_mon_y(p) = g_view_center_y + y - 1
-    IF g_mon_x(p) = g_view_target_x AND g_mon_y(p) = g_view_target_y THEN GOTO retry3
-    xx& = g_mon_x(p)
-    yy& = g_mon_y(p)
+    world_x(p) = g_view_center_x + x - 1
+    world_y(p) = g_view_center_y + y - 1
+    IF world_x(p) = g_view_target_x AND world_y(p) = g_view_target_y THEN GOTO retry3
+    xx& = world_x(p)
+    yy& = world_y(p)
     p& = xx& + (yy& - 1) * 1024
     GET #1, p&, w
     GOSUB copy_window_cells
@@ -264,8 +264,8 @@ GOTO done
 ' ================= batch 4: kind 8, cells 209/278 =================
 batch4:
 g_monsters_active = 1
-g_flee_timer = 50
-FOR p = 1 TO g_batch_size
+flee_timer = 50
+FOR p = 1 TO batch_size
     bs = p * 10 + 400
     g_mon_kind(p) = 8
     g_mon_hp(p) = 150
@@ -277,18 +277,18 @@ FOR p = 1 TO g_batch_size
         NEXT i
     NEXT j
 NEXT p
-FOR p = 1 TO g_batch_size
+FOR p = 1 TO batch_size
     bs = p * 10 + 400
     r = INT(RND(1) * 8 + 1)
 retry4:
     x = INT(RND(1) * 11) + 1
     y = INT(RND(1) * 11) + 1
     IF g_map(x, y) <> 209 AND g_map(x, y) <> 278 THEN GOTO retry4
-    g_mon_x(p) = g_view_center_x + x - 1
-    g_mon_y(p) = g_view_center_y + y - 1
-    IF g_mon_x(p) = g_view_target_x AND g_mon_y(p) = g_view_target_y THEN GOTO retry4
-    xx& = g_mon_x(p)
-    yy& = g_mon_y(p)
+    world_x(p) = g_view_center_x + x - 1
+    world_y(p) = g_view_center_y + y - 1
+    IF world_x(p) = g_view_target_x AND world_y(p) = g_view_target_y THEN GOTO retry4
+    xx& = world_x(p)
+    yy& = world_y(p)
     p& = xx& + (yy& - 1) * 1024
     GET #1, p&, w
     GOSUB copy_window_cells
@@ -304,8 +304,8 @@ GOTO done
 ' ================= batch 5: kind 9, cell 41 =================
 batch5:
 g_monsters_active = 1
-g_flee_timer = 50
-FOR p = 1 TO g_batch_size
+flee_timer = 50
+FOR p = 1 TO batch_size
     bs = p * 10 + 400
     g_mon_kind(p) = 9
     g_mon_hp(p) = 90
@@ -317,18 +317,18 @@ FOR p = 1 TO g_batch_size
         NEXT i
     NEXT j
 NEXT p
-FOR p = 1 TO g_batch_size
+FOR p = 1 TO batch_size
     bs = p * 10 + 400
     r = INT(RND(1) * 8 + 1)
 retry5:
     x = INT(RND(1) * 11) + 1
     y = INT(RND(1) * 11) + 1
     IF g_map(x, y) <> 41 THEN GOTO retry5
-    g_mon_x(p) = g_view_center_x + x - 1
-    g_mon_y(p) = g_view_center_y + y - 1
-    IF g_mon_x(p) = g_view_target_x AND g_mon_y(p) = g_view_target_y THEN GOTO retry5
-    xx& = g_mon_x(p)
-    yy& = g_mon_y(p)
+    world_x(p) = g_view_center_x + x - 1
+    world_y(p) = g_view_center_y + y - 1
+    IF world_x(p) = g_view_target_x AND world_y(p) = g_view_target_y THEN GOTO retry5
+    xx& = world_x(p)
+    yy& = world_y(p)
     p& = xx& + (yy& - 1) * 1024
     GET #1, p&, w
     GOSUB copy_window_cells
@@ -342,7 +342,7 @@ GOSUB finish_batch
 GOTO done
 
 ' ================= build monster sprite with cell background =================
-' Builds g_tile(3..130, r+bs) columns in the 256-byte strip g_strip_a,
+' Builds g_tile(3..130, r+bs) columns in the 256-byte strip strip_buf_a,
 ' replaces color &H53 with bytes of the w cell column, writes the result into
 ' g_tile(3..130, p + &H19A) via POKE.
 copy_window_cells:
@@ -350,26 +350,26 @@ g_win_copy_index = -1
 DEF SEG = VARSEG(g_tile(1, r + bs))
 FOR i = 3 TO 130
     g_win_copy_index = g_win_copy_index + 2
-    g_strip_a(g_win_copy_index) = PEEK(VARPTR(g_tile(i, r + bs)))
-    g_strip_a(g_win_copy_index + 1) = PEEK(VARPTR(g_tile(i, r + bs)) + 1)
+    strip_buf_a(g_win_copy_index) = PEEK(VARPTR(g_tile(i, r + bs)))
+    strip_buf_a(g_win_copy_index + 1) = PEEK(VARPTR(g_tile(i, r + bs)) + 1)
 NEXT i
 g_win_copy_index = -1
 DEF SEG = VARSEG(g_tile(1, w))
 FOR i = 3 TO 130
     g_win_copy_index = g_win_copy_index + 2
-    g_strip_b(g_win_copy_index) = PEEK(VARPTR(g_tile(i, w)))
-    g_strip_b(g_win_copy_index + 1) = PEEK(VARPTR(g_tile(i, w)) + 1)
+    strip_buf_b(g_win_copy_index) = PEEK(VARPTR(g_tile(i, w)))
+    strip_buf_b(g_win_copy_index + 1) = PEEK(VARPTR(g_tile(i, w)) + 1)
 NEXT i
 DEF SEG
 FOR k = 1 TO 256
-    IF g_strip_a(k) = &H53 THEN g_strip_a(k) = g_strip_b(k)
+    IF strip_buf_a(k) = &H53 THEN strip_buf_a(k) = strip_buf_b(k)
 NEXT k
 k = 2
 DEF SEG = VARSEG(g_tile(1, p + &H19A))
 FOR g_win_copy_index = 1 TO 255 STEP 2
     k = k + 1
-    POKE VARPTR(g_tile(k, r + bs)), g_strip_a(g_win_copy_index)
-    POKE VARPTR(g_tile(k, r + bs)) + 1, g_strip_a(g_win_copy_index + 1)
+    POKE VARPTR(g_tile(k, r + bs)), strip_buf_a(g_win_copy_index)
+    POKE VARPTR(g_tile(k, r + bs)) + 1, strip_buf_a(g_win_copy_index + 1)
 NEXT g_win_copy_index
 DEF SEG
 RETURN
@@ -391,13 +391,13 @@ RETURN
 
 ' ================= end of creature batch =================
 finish_batch:
-IF g_gm_face = 1 THEN
-    g_gm_face = 8
+IF gm_face = 1 THEN
+    gm_face = 8
     CLOSE #2
     shift_text_block_fwd
 END IF
-IF g_losi_face <> 1 THEN RETURN
-g_losi_face = 8
+IF losi_face <> 1 THEN RETURN
+losi_face = 8
 CLOSE #2
 shift_text_block_back
 show_hint_line

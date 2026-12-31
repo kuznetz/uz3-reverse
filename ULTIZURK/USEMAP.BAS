@@ -31,33 +31,33 @@ DIM SHARED g_tilemap(700, 7)         ' DGROUP:036E - tileset tile table
 DIM SHARED g_gm_equip$(1, 7)         ' DGROUP:0B1A - player items (strings)
 DIM SHARED g_buf_a$(1, 7)            ' DGROUP:0ABE - receiver (take item)
 DIM SHARED g_buf_b$(1, 7)            ' DGROUP:0944 - receiver (slot)
-DIM SHARED g_pal_buf(767)            ' DGROUP:0A58 - palette (3*256)
+DIM SHARED palette_buffer(767)            ' DGROUP:0A58 - palette (3*256)
 
 ' --- DGROUP string cells (far-strings) and their indexes ---
 DIM SHARED g_dlg_resp$               ' DGROUP:0192 - dialog answer ("Y"/"N")
 DIM SHARED g_item_name$              ' DGROUP:0196 - item name ("GREY.ITM")
 DIM SHARED g_ui_a                    ' DGROUP:019A - receiver index (off)
 DIM SHARED g_ui_b                    ' DGROUP:019C - receiver index (seg)
-DIM SHARED g_walk_cells$             ' DGROUP:0A86 - list of cell codes
+DIM SHARED kWalkCells             ' DGROUP:0A86 - list of cell codes
 
 ' --- scalars ---
-DIM SHARED g_crt_bound_lo            ' DGROUP:039C
-DIM SHARED g_crt_bound_lo2           ' DGROUP:039E
-DIM SHARED g_crt_src_lo              ' DGROUP:03A0
-DIM SHARED g_crt_src_lo2             ' DGROUP:03A2
+DIM SHARED cursor_hit_y            ' DGROUP:039C
+DIM SHARED cursor_hit_x           ' DGROUP:039E
+DIM SHARED cursor_y              ' DGROUP:03A0
+DIM SHARED cursor_x             ' DGROUP:03A2
 DIM SHARED g_screen_off&             ' DGROUP:0B76 - LONG
 DIM SHARED g_view_base&              ' DGROUP:0B7E - LONG
 DIM SHARED g_view_base2&             ' DGROUP:0B82 - LONG
 DIM SHARED g_view_cell_base&         ' DGROUP:0B86 - LONG
 DIM SHARED g_view_row_base&          ' DGROUP:0B8A - LONG
 DIM SHARED g_view_stride&            ' DGROUP:0B8E - LONG
-DIM SHARED g_window_state            ' DGROUP:0B96
+DIM SHARED view_cell_code            ' DGROUP:0B96
 DIM SHARED g_map_w                   ' DGROUP:0BA0
 DIM SHARED g_map_h                   ' DGROUP:0BA2
 DIM SHARED g_step_a                  ' DGROUP:0BA8
 DIM SHARED g_step_b                  ' DGROUP:0BAA
-DIM SHARED g_tileset                 ' DGROUP:0BB4
-DIM SHARED g_cursor_shape            ' DGROUP:0BCC
+DIM SHARED player_frame                 ' DGROUP:0BB4
+DIM SHARED cursor_shape            ' DGROUP:0BCC
 DIM SHARED g_view_center_x           ' DGROUP:0BDA
 DIM SHARED g_view_center_y           ' DGROUP:0BDC
 DIM SHARED g_view_target_x           ' DGROUP:0BDE
@@ -68,9 +68,9 @@ DIM SHARED g_view_cell_src_x         ' DGROUP:0BEA
 DIM SHARED g_view_cell_src_y         ' DGROUP:0BEC
 DIM SHARED g_action_flag             ' DGROUP:0BF8
 DIM SHARED g_monsters_active         ' DGROUP:0C08
-DIM SHARED g_map_view_mode           ' DGROUP:0C0E
+DIM SHARED raft_view           ' DGROUP:0C0E
 DIM SHARED g_parse_flag              ' DGROUP:0C24
-DIM SHARED g_dialog_flag_a           ' DGROUP:0C5A
+DIM SHARED dialog_scene_flag           ' DGROUP:0C5A
 DIM SHARED g_dialog_active           ' DGROUP:0C5C
 DIM SHARED g_far_cnt                 ' DGROUP:0A8E
 DIM SHARED g_write_seg               ' DGROUP:39D5
@@ -97,13 +97,13 @@ PUT (g_cell_scr_x(4), g_cell_scr_y(4)), g_screen_tiles(1, 4), PSET
 SOUND 3000, .5
 update_clock_line
 k = 0
-g_cursor_shape = 10
+cursor_shape = 10
 
 ' === 0x1D037: wait for text block (DO ... LOOP exiting on v2 <> 0) ===
 DO
-text_block_mode3 g_crt_src_lo, g_crt_src_lo2, v2, v3
-g_crt_bound_lo2 = g_crt_src_lo2 + 8
-g_crt_bound_lo = g_crt_src_lo + 8
+text_block_mode3 cursor_y, cursor_x, v2, v3
+cursor_hit_x = cursor_x + 8
+cursor_hit_y = cursor_y + 8
 clear_window_clock
 IF v2 <> 0 THEN GOTO wait_done
 LOOP
@@ -112,10 +112,10 @@ wait_done:
 ' === 0x1D06B: find window cell (i, j = 5..7) ===
 FOR j = 5 TO 7
     FOR i = 5 TO 7
-        IF g_cell_x(i) <= g_crt_bound_lo2 THEN
-            IF g_cell_x(i) + 15 >= g_crt_bound_lo2 THEN
-                IF g_cell_y(j) <= g_crt_bound_lo THEN
-                    IF g_cell_y(j) + 15 >= g_crt_bound_lo THEN GOTO found_cell
+        IF g_cell_x(i) <= cursor_hit_x THEN
+            IF g_cell_x(i) + 15 >= cursor_hit_x THEN
+                IF g_cell_y(j) <= cursor_hit_y THEN
+                    IF g_cell_y(j) + 15 >= cursor_hit_y THEN GOTO found_cell
                 END IF
             END IF
         END IF
@@ -131,81 +131,81 @@ GOTO map_done
 ' === 0x1D147: cell found ===
 found_cell:
 IF i = 6 AND j = 6 THEN
-    IF g_map_view_mode <> 1 THEN GOTO bleep_only
+    IF raft_view <> 1 THEN GOTO bleep_only
 END IF
 IF i = g_view_cell_src_x AND j = g_view_cell_src_y THEN GOTO bleep_only
-t = g_map(i, j)
+cell_code = g_map(i, j)
 
 ' --- 0x1D184: cell transitions (pairs "code -> code after step") ---
-IF t = &H6B THEN
+IF cell_code = &H6B THEN
     h = &H6D
     GOSUB scroll_delay_seq_a
     GOSUB refresh_view
-ELSEIF t = &H6D THEN
+ELSEIF cell_code = &H6D THEN
     h = &H6B
     GOSUB scroll_delay_seq_a
     GOSUB refresh_view
-ELSEIF t = &H6F THEN
+ELSEIF cell_code = &H6F THEN
     h = &H70
     GOSUB scroll_delay_seq_a
     GOSUB refresh_view
-ELSEIF t = &H70 THEN
+ELSEIF cell_code = &H70 THEN
     h = &H6F
     GOSUB scroll_delay_seq_a
     GOSUB refresh_view
-ELSEIF t = &H94 THEN
+ELSEIF cell_code = &H94 THEN
     h = &H93
     GOSUB scroll_delay_seq_b
     GOSUB refresh_view
-ELSEIF t = &H93 THEN
+ELSEIF cell_code = &H93 THEN
     h = &H94
     GOSUB scroll_delay_seq_b
     GOSUB refresh_view
-ELSEIF t = &H96 THEN
+ELSEIF cell_code = &H96 THEN
     h = &H95
     GOSUB scroll_delay_seq_b
     GOSUB refresh_view
-ELSEIF t = &H95 THEN
+ELSEIF cell_code = &H95 THEN
     h = &H96
     GOSUB scroll_delay_seq_b
     GOSUB refresh_view
-ELSEIF t = &HE0 THEN
+ELSEIF cell_code = &HE0 THEN
     h = &HDF
     GOSUB scroll_delay_seq_c
     GOSUB refresh_view
-ELSEIF t = &HDF THEN
+ELSEIF cell_code = &HDF THEN
     h = &HE0
     GOSUB scroll_delay_seq_c
     GOSUB refresh_view
-ELSEIF t = &HEC THEN
+ELSEIF cell_code = &HEC THEN
     h = &HEB
     GOSUB scroll_delay_seq_c
     GOSUB refresh_view
-ELSEIF t = &HEB THEN
+ELSEIF cell_code = &HEB THEN
     h = &HEC
     GOSUB scroll_delay_seq_c
     GOSUB refresh_view
-ELSEIF t = &HE3 THEN
+ELSEIF cell_code = &HE3 THEN
     h = &HE4
     GOSUB refresh_view
-ELSEIF t = &HE4 OR t = &HE5 OR t = &HE6 THEN
+ELSEIF cell_code = &HE4 OR cell_code = &HE5 OR cell_code = &HE6 THEN
     h = &HE3
     GOSUB refresh_view
-ELSEIF t = &HED THEN
+ELSEIF cell_code = &HED THEN
     h = &HEE
     GOSUB refresh_view
-ELSEIF t = &HEE OR t = &HEF OR t = &HF0 THEN
+ELSEIF cell_code = &HEE OR cell_code = &HEF OR cell_code = &HF0 THEN
     h = &HED
     GOSUB refresh_view
 ELSE
     ' === 0x1D2FF: other cells ===
     a& = i + g_view_center_x - 1
     b& = j + g_view_center_y - 1
-    IF (g_gm_equip$(1, 2) = "GOBLET.ITM") AND (t = &H29) AND (a& = &H260) AND (b& = &H19A) THEN
+    IF (g_gm_equip$(1, 2) = "GOBLET.ITM") AND (cell_code = &H29) AND (a& = &H260) AND (b& = &H19A) THEN
         CLS
         SHELL "JJ15D"
     END IF
-    IF t = 9 AND g_map_view_mode = 0 AND g_window_state = 9 THEN
+    IF cell_code = 9 AND raft_view = 0 AND view_cell_code = 9 THEN
         show_hint_line
         PRINT "Losi might fall! Exit other raft!";
         BEEP
@@ -213,15 +213,15 @@ ELSE
         GOTO map_done
     END IF
     ' === 0x1D3E2: cell 9 (view "map") ===
-    IF t = 9 AND g_map_view_mode = 0 THEN
-        g_map_view_mode = 1
+    IF cell_code = 9 AND raft_view = 0 THEN
+        raft_view = 1
         IF g_monsters_active = 1 THEN draw_cells_batch
         g_view_cell_base& = g_view_cell_x
         g_view_row_base& = g_view_cell_y
         g_view_stride& = g_view_cell_base& + (g_view_row_base& - 1) * 1024
-        GET #5, g_view_stride&, g_window_state
-        PUT #1, g_view_stride&, g_window_state
-        g_map(g_view_cell_src_x, g_view_cell_src_y) = g_window_state
+        GET #5, g_view_stride&, view_cell_code
+        PUT #1, g_view_stride&, view_cell_code
+        g_map(g_view_cell_src_x, g_view_cell_src_y) = view_cell_code
         PUT (g_cell_x(g_view_cell_src_x), g_cell_y(g_view_cell_src_y)), g_tile(1, g_map(g_view_cell_src_x, g_view_cell_src_y)), PSET
         PUT (g_cell_x(6), g_cell_y(6)), g_tile(1, g_map(6, 6)), PSET
         g_view_target_x = g_view_center_x + i - 1
@@ -252,11 +252,11 @@ ELSE
 END IF
 
 ' === 0x1D6D5: cell 9 in map view mode, center (6, 6) ===
-IF t = 9 AND g_map_view_mode = 1 AND i = 6 AND j = 6 THEN
+IF cell_code = 9 AND raft_view = 1 AND i = 6 AND j = 6 THEN
     FOR jj = 5 TO 7
         FOR ii = 5 TO 7
             t2 = g_map(ii, jj)
-            IF INSTR(g_walk_cells$, STR$(t2) + " ") THEN
+            IF INSTR(kWalkCells, STR$(t2) + " ") THEN
                 IF t2 = 9 THEN GOTO next_cell
             g_view_cell_src_x = ii
             g_view_cell_src_y = jj
@@ -265,7 +265,7 @@ IF t = 9 AND g_map_view_mode = 1 AND i = 6 AND j = 6 THEN
             g_view_cell_base& = g_view_cell_x
             g_view_row_base& = g_view_cell_y
             g_view_stride& = g_view_cell_base& + (g_view_row_base& - 1) * 1024
-            GET #5, g_view_stride&, g_window_state
+            GET #5, g_view_stride&, view_cell_code
             draw_map_view
             PUT (g_cell_x(g_view_cell_src_x), g_cell_y(g_view_cell_src_y)), g_tile(1, g_map(g_view_cell_src_x, g_view_cell_src_y)), PSET
             PUT (g_cell_x(6), g_cell_y(6)), g_tile(1, g_map(6, 6)), PSET
@@ -273,14 +273,14 @@ IF t = 9 AND g_map_view_mode = 1 AND i = 6 AND j = 6 THEN
             FOR y2 = 89 TO 104
                 FOR x2 = 89 TO 104
                     k2 = k2 + 1
-                    IF g_tilemap(k2, g_tileset) <> &H53 THEN
-                        PSET (x2, y2), g_tilemap(k2, g_tileset)
+                    IF g_tilemap(k2, player_frame) <> &H53 THEN
+                        PSET (x2, y2), g_tilemap(k2, player_frame)
                     END IF
                 NEXT x2
             NEXT y2
             PUT (g_cell_scr_x(3), g_cell_scr_y(3)), g_screen_tiles(1, 3), PSET
             update_clock_line
-            g_map_view_mode = 0
+            raft_view = 0
             GOTO map_done
             END IF
 next_cell:
@@ -294,8 +294,8 @@ next_cell:
     GOTO map_done
 END IF
 
-' === 0x1D96C: take item (t = &H38, &H5D, &H64) ===
-IF t = &H38 OR t = &H5D OR t = &H64 THEN
+' === 0x1D96C: take item (cell_code = &H38, &H5D, &H64) ===
+IF cell_code = &H38 OR cell_code = &H5D OR cell_code = &H64 THEN
     g_item_name$ = "GREY.ITM"
     init_ui_table
     IF g_dlg_resp$ = "Y" THEN
@@ -317,7 +317,7 @@ IF t = &H38 OR t = &H5D OR t = &H64 THEN
 END IF
 
 ' === 0x1DA79: shovel ===
-IF t = &H3C AND g_gm_equip$(1, 2) = "SHOVEL.ITM" THEN
+IF cell_code = &H3C AND g_gm_equip$(1, 2) = "SHOVEL.ITM" THEN
     h = &H153
     GOSUB refresh_view
     SOUND 3000, .5
@@ -325,7 +325,7 @@ IF t = &H3C AND g_gm_equip$(1, 2) = "SHOVEL.ITM" THEN
 END IF
 
 ' === 0x1DAB5: "No time to sit, Guildmaster!" (&H84..&H87) ===
-IF t > &H83 AND t < &H88 THEN
+IF cell_code > &H83 AND cell_code < &H88 THEN
     show_hint_line
     COLOR 200
     PRINT "No time to sit, Guildmaster!";
@@ -336,7 +336,7 @@ IF t > &H83 AND t < &H88 THEN
 END IF
 
 ' === 0x1DB33: "Just some clothes I don't need." (&HB5, &HB6) ===
-IF t = &HB5 OR t = &HB6 THEN
+IF cell_code = &HB5 OR cell_code = &HB6 THEN
     show_hint_line
     COLOR 19
     PRINT "Just some clothes I don't need.";
@@ -347,7 +347,7 @@ IF t = &HB5 OR t = &HB6 THEN
 END IF
 
 ' === 0x1DBAE: view transitions (recalc bases and parse flag) ===
-IF t = &HD2 OR t = &HDB OR t = &HDC OR t = &HFA OR t = &H10B OR t = &H117 OR t = &HF4 OR t = &HFE THEN
+IF cell_code = &HD2 OR cell_code = &HDB OR cell_code = &HDC OR cell_code = &HFA OR cell_code = &H10B OR cell_code = &H117 OR cell_code = &HF4 OR cell_code = &HFE THEN
     g_view_base& = i + g_view_center_x - 1
     g_view_base2& = j + g_view_center_y - 1
     prepare_view_bases
@@ -356,7 +356,7 @@ IF t = &HD2 OR t = &HDB OR t = &HDC OR t = &HFA OR t = &H10B OR t = &H117 OR t =
 END IF
 
 ' === 0x1DC14: "What ART thou suggesting??" (&H109, &H10A) ===
-IF t = &H109 OR t = &H10A THEN
+IF cell_code = &H109 OR cell_code = &H10A THEN
     show_hint_line
     COLOR 200
     PRINT "What ART thou suggesting??";
@@ -367,7 +367,7 @@ IF t = &H109 OR t = &H10A THEN
 END IF
 
 ' === 0x1DC90: "Just some junk I don't need." (&HFB) ===
-IF t = &HFB THEN
+IF cell_code = &HFB THEN
     show_hint_line
     COLOR 19
     PRINT "Just some junk I don't need.";
@@ -377,8 +377,8 @@ IF t = &HFB THEN
     GOTO map_done
 END IF
 
-' === 0x1DD04: scroll (t = &H112, &H12B) ===
-IF t = &H112 OR t = &H12B THEN
+' === 0x1DD04: scroll (cell_code = &H112, &H12B) ===
+IF cell_code = &H112 OR cell_code = &H12B THEN
     g_action_flag = 0
     g_view_base& = i + g_view_center_x - 1
     g_view_base2& = j + g_view_center_y - 1
@@ -406,11 +406,11 @@ IF t = &H112 OR t = &H12B THEN
     update_clock_line
     update_clock_line
     DO
-        text_block_mode3 g_crt_src_lo, g_crt_src_lo2, v2, v3
+        text_block_mode3 cursor_y, cursor_x, v2, v3
     LOOP WHILE v2 = 0
     CLS
     k4 = 0
-    DEF SEG = VARSEG(g_pal_buf(0))
+    DEF SEG = VARSEG(palette_buffer(0))
     FOR i2 = 0 TO 255
         OUT &H3C8, i2
         OUT &H3C9, PEEK(k4)
@@ -450,8 +450,8 @@ IF t = &H112 OR t = &H12B THEN
     GOTO map_done
 END IF
 
-' === 0x1DFE8: douse/wet (t = &H100..&H102) ===
-IF t = &H100 OR t = &H101 OR t = &H102 THEN
+' === 0x1DFE8: douse/wet (cell_code = &H100..&H102) ===
+IF cell_code = &H100 OR cell_code = &H101 OR cell_code = &H102 THEN
     IF g_gm_equip$(1, 2) = "BUCKW.ITM" THEN
         g_gm_equip$(1, 2) = "BUCKE.ITM"
         h = INT(RND(1) * 5 + 1)
@@ -463,8 +463,8 @@ IF t = &H100 OR t = &H101 OR t = &H102 THEN
     END IF
 END IF
 
-' === 0x1E078: flare outdoors (t = 1..5) ===
-IF t > 0 AND t < 6 AND g_gm_equip$(1, 2) = "FLARE.ITM" AND g_view_target_y < &H300 THEN
+' === 0x1E078: flare outdoors (cell_code = 1..5) ===
+IF cell_code > 0 AND cell_code < 6 AND g_gm_equip$(1, 2) = "FLARE.ITM" AND g_view_target_y < &H300 THEN
     show_hint_line
     PRINT "Flares work only indoors!";
     BEEP
@@ -473,8 +473,8 @@ IF t > 0 AND t < 6 AND g_gm_equip$(1, 2) = "FLARE.ITM" AND g_view_target_y < &H3
     GOTO map_done
 END IF
 
-' === 0x1E104: flare underground (t = 1..5) ===
-IF t > 0 AND t < 6 AND g_gm_equip$(1, 2) = "FLARE.ITM" AND g_view_target_y >= &H300 THEN
+' === 0x1E104: flare underground (cell_code = 1..5) ===
+IF cell_code > 0 AND cell_code < 6 AND g_gm_equip$(1, 2) = "FLARE.ITM" AND g_view_target_y >= &H300 THEN
     g_buf_b$(1, 2) = g_gm_equip$(1, 2)
     h = &H100
     GOSUB refresh_view
@@ -484,8 +484,8 @@ IF t > 0 AND t < 6 AND g_gm_equip$(1, 2) = "FLARE.ITM" AND g_view_target_y >= &H
     GOTO map_done
 END IF
 
-' === 0x1E186: bucket with water (t = &H108) ===
-IF t = &H108 AND g_gm_equip$(1, 2) = "BUCKW.ITM" THEN
+' === 0x1E186: bucket with water (cell_code = &H108) ===
+IF cell_code = &H108 AND g_gm_equip$(1, 2) = "BUCKW.ITM" THEN
     g_gm_equip$(1, 2) = "BUCKE.ITM"
     h = INT(RND(1) * 2 + 1)
     IF h = 1 THEN
@@ -502,8 +502,8 @@ IF t = &H108 AND g_gm_equip$(1, 2) = "BUCKW.ITM" THEN
     GOTO map_done
 END IF
 
-' === 0x1E225: Worvenroot (t = &H11C) ===
-IF t = &H11C THEN
+' === 0x1E225: Worvenroot (cell_code = &H11C) ===
+IF cell_code = &H11C THEN
     g_item_name$ = "GREY.ITM"
     init_ui_table
     IF g_dlg_resp$ = "Y" THEN
@@ -526,8 +526,8 @@ IF t = &H11C THEN
     GOTO map_done
 END IF
 
-' === 0x1E32F: Ingplant (t = &H126) ===
-IF t = &H126 THEN
+' === 0x1E32F: Ingplant (cell_code = &H126) ===
+IF cell_code = &H126 THEN
     g_item_name$ = "GREY.ITM"
     init_ui_table
     IF g_dlg_resp$ = "Y" THEN
@@ -551,25 +551,25 @@ IF t = &H126 THEN
 END IF
 
 ' === 0x1E439: "hidden" coordinates of chests/scrolls ===
-fl2 = 0
+hidden_flag = 0
 g_view_base& = i + g_view_center_x - 1
 g_view_base2& = j + g_view_center_y - 1
-IF g_view_base& = &H1B1 AND g_view_base2& = &H37D THEN fl2 = 1
-IF g_view_base& = &H196 AND g_view_base2& = &H33F THEN fl2 = 1
-IF g_view_base& = &H91 AND g_view_base2& = &H28D THEN fl2 = 1
-IF g_view_base& = &H272 AND g_view_base2& = &H322 THEN fl2 = 1
-IF g_view_base& = &H273 AND g_view_base2& = &H322 THEN fl2 = 1
-IF g_view_base& = &H272 AND g_view_base2& = &H323 THEN fl2 = 1
-IF g_view_base& = &H273 AND g_view_base2& = &H323 THEN fl2 = 1
-IF g_view_base& = &HCC AND g_view_base2& = &H10A THEN fl2 = 1
-IF g_view_base& = &H7A AND g_view_base2& = &H6B THEN fl2 = 1
-IF g_view_base& = &H18A AND g_view_base2& = &H82 THEN fl2 = 1
-IF g_view_base& = &H15A AND g_view_base2& = &H3BB THEN fl2 = 1
-IF g_view_base& = &H5E AND g_view_base2& = &H2A2 THEN fl2 = 1
+IF g_view_base& = &H1B1 AND g_view_base2& = &H37D THEN hidden_flag = 1
+IF g_view_base& = &H196 AND g_view_base2& = &H33F THEN hidden_flag = 1
+IF g_view_base& = &H91 AND g_view_base2& = &H28D THEN hidden_flag = 1
+IF g_view_base& = &H272 AND g_view_base2& = &H322 THEN hidden_flag = 1
+IF g_view_base& = &H273 AND g_view_base2& = &H322 THEN hidden_flag = 1
+IF g_view_base& = &H272 AND g_view_base2& = &H323 THEN hidden_flag = 1
+IF g_view_base& = &H273 AND g_view_base2& = &H323 THEN hidden_flag = 1
+IF g_view_base& = &HCC AND g_view_base2& = &H10A THEN hidden_flag = 1
+IF g_view_base& = &H7A AND g_view_base2& = &H6B THEN hidden_flag = 1
+IF g_view_base& = &H18A AND g_view_base2& = &H82 THEN hidden_flag = 1
+IF g_view_base& = &H15A AND g_view_base2& = &H3BB THEN hidden_flag = 1
+IF g_view_base& = &H5E AND g_view_base2& = &H2A2 THEN hidden_flag = 1
 
 ' === 0x1E63F: dig with shovel ===
-IF g_gm_equip$(1, 2) = "SHOVEL.ITM" AND (t = 1 OR t = 2 OR t = 3 OR t = 4 OR t = 5 OR t = &H153) THEN
-    IF fl2 = 1 THEN
+IF g_gm_equip$(1, 2) = "SHOVEL.ITM" AND (cell_code = 1 OR cell_code = 2 OR cell_code = 3 OR cell_code = 4 OR cell_code = 5 OR cell_code = &H153) THEN
+    IF hidden_flag = 1 THEN
         show_hint_line
         COLOR 19
         PRINT "A buried chest!";
@@ -587,8 +587,8 @@ IF g_gm_equip$(1, 2) = "SHOVEL.ITM" AND (t = 1 OR t = 2 OR t = 3 OR t = 4 OR t =
     GOTO map_done
 END IF
 
-' === 0x1E71A: wet the bucket (t = 1..5, &H153) ===
-IF g_gm_equip$(1, 2) = "BUCKW.ITM" AND (t = 1 OR t = 2 OR t = 3 OR t = 4 OR t = 5 OR t = &H153) THEN
+' === 0x1E71A: wet the bucket (cell_code = 1..5, &H153) ===
+IF g_gm_equip$(1, 2) = "BUCKW.ITM" AND (cell_code = 1 OR cell_code = 2 OR cell_code = 3 OR cell_code = 4 OR cell_code = 5 OR cell_code = &H153) THEN
     g_gm_equip$(1, 2) = "BUCKE.ITM"
     h = &H10F
     show_hint_line
@@ -601,8 +601,8 @@ IF g_gm_equip$(1, 2) = "BUCKW.ITM" AND (t = 1 OR t = 2 OR t = 3 OR t = 4 OR t = 
     GOTO map_done
 END IF
 
-' === 0x1E7AD: wet the bucket in water (t = 11..20) ===
-IF g_gm_equip$(1, 2) = "BUCKW.ITM" AND t < 21 AND t > 10 THEN
+' === 0x1E7AD: wet the bucket in water (cell_code = 11..20) ===
+IF g_gm_equip$(1, 2) = "BUCKW.ITM" AND cell_code < 21 AND cell_code > 10 THEN
     g_gm_equip$(1, 2) = "BUCKE.ITM"
     h = &H10F
     show_hint_line
@@ -615,8 +615,8 @@ IF g_gm_equip$(1, 2) = "BUCKW.ITM" AND t < 21 AND t > 10 THEN
     GOTO map_done
 END IF
 
-' === 0x1E829: clover (t = &H12F) - dialog with TALK ===
-IF t = &H12F THEN
+' === 0x1E829: clover (cell_code = &H12F) - dialog with TALK ===
+IF cell_code = &H12F THEN
     g_item_name$ = "GREY.ITM"
     init_ui_table
     IF g_dlg_resp$ = "Y" THEN
@@ -629,7 +629,7 @@ IF t = &H12F THEN
         update_clock_line
         update_clock_line
         g_dialog_active = 1
-        g_dialog_flag_a = 2
+        dialog_scene_flag = 2
         talk_main
         text_block_mode0
         d5 = 2
@@ -638,7 +638,7 @@ IF t = &H12F THEN
         d8 = &H12F
         dialog_frame d5, d6, d7, d8
         text_block_mode2
-        g_dialog_flag_a = 1
+        dialog_scene_flag = 1
         update_clock_line
         GOTO map_done
     END IF
@@ -652,12 +652,12 @@ IF t = &H12F THEN
 END IF
 
 ' === 0x1E94A: PICK.ITM - hidden cave (&H163, &H184) ===
-fl2 = 0
+hidden_flag = 0
 g_view_base& = i + g_view_center_x - 1
 g_view_base2& = j + g_view_center_y - 1
-IF g_view_base& = &H364 AND g_view_base2& = &H179 THEN fl2 = 2
-IF g_view_base& = &H8C AND g_view_base2& = &H64 THEN fl2 = 2
-IF g_gm_equip$(1, 2) = "PICK.ITM" AND t = &H163 AND fl2 = 1 THEN
+IF g_view_base& = &H364 AND g_view_base2& = &H179 THEN hidden_flag = 2
+IF g_view_base& = &H8C AND g_view_base2& = &H64 THEN hidden_flag = 2
+IF g_gm_equip$(1, 2) = "PICK.ITM" AND cell_code = &H163 AND hidden_flag = 1 THEN
     h = &H161
     GOSUB refresh_view
     show_hint_line
@@ -667,7 +667,7 @@ IF g_gm_equip$(1, 2) = "PICK.ITM" AND t = &H163 AND fl2 = 1 THEN
     update_clock_line
     GOTO map_done
 END IF
-IF g_gm_equip$(1, 2) = "PICK.ITM" AND t = &H184 AND fl2 = 2 THEN
+IF g_gm_equip$(1, 2) = "PICK.ITM" AND cell_code = &H184 AND hidden_flag = 2 THEN
     h = &H182
     GOSUB refresh_view
     show_hint_line
@@ -687,7 +687,7 @@ IF g_gm_equip$(1, 2) = "PICK.ITM" THEN
 END IF
 
 ' === 0x1EAF2: locked lock (&H13A) ===
-IF g_gm_equip$(1, 2) <> "LOCKPICK.ITM" AND t = &H13A THEN
+IF g_gm_equip$(1, 2) <> "LOCKPICK.ITM" AND cell_code = &H13A THEN
     show_hint_line
     PRINT "Locked!";
     SOUND 700, 1
@@ -695,7 +695,7 @@ IF g_gm_equip$(1, 2) <> "LOCKPICK.ITM" AND t = &H13A THEN
     PUT (g_cell_scr_x(3), g_cell_scr_y(3)), g_screen_tiles(1, 3), PSET
     GOTO map_done
 END IF
-IF g_gm_equip$(1, 2) = "LOCKPICK.ITM" AND t = &H13A THEN
+IF g_gm_equip$(1, 2) = "LOCKPICK.ITM" AND cell_code = &H13A THEN
     IF INT(RND(1) * 9 + 1) = 1 THEN
         SOUND 1000, 1
         SOUND 500, 1
@@ -728,7 +728,7 @@ END IF
 ' === 0x1ED37: artifact ARTIFA1.ITM on cell 10 ===
 g_view_base& = i + g_view_center_x - 1
 g_view_base2& = j + g_view_center_y - 1
-IF t = 10 AND g_gm_equip$(1, 2) = "ARTIFA1.ITM" THEN
+IF cell_code = 10 AND g_gm_equip$(1, 2) = "ARTIFA1.ITM" THEN
     IF (g_view_base& = &H1A6 AND g_view_base2& = &H362) _
         OR (g_view_base& = &H1A5 AND g_view_base2& = &H363) _
         OR (g_view_base& = &H1A6 AND g_view_base2& = &H363) _
@@ -758,7 +758,7 @@ END IF
 RESTORE 70
 FOR k6 = 1 TO 32
     READ rd%
-    IF t = rd% AND g_gm_equip$(1, 2) = "BUCKE.ITM" THEN GOTO got_bucket
+    IF cell_code = rd% AND g_gm_equip$(1, 2) = "BUCKE.ITM" THEN GOTO got_bucket
 NEXT k6
 GOTO try_fpole
 
@@ -776,7 +776,7 @@ try_fpole:
 RESTORE 70
 FOR k6 = 1 TO 32
     READ rd%
-    IF t = rd% AND g_gm_equip$(1, 2) = "FPOLE.ITM" THEN GOTO got_fish
+    IF cell_code = rd% AND g_gm_equip$(1, 2) = "FPOLE.ITM" THEN GOTO got_fish
 NEXT k6
 GOTO bleep_only
 

@@ -25,7 +25,7 @@ COMMON SHARED g_pal&()               ' DGROUP:0972 - LONG palette table (1D, 30)
 COMMON SHARED g_screen_tiles()       ' DGROUP:09A0 - PUT buffer (2D, 130x23)
 COMMON SHARED g_cell_scr_x()         ' DGROUP:09CE - screen X of cell (1D)
 COMMON SHARED g_cell_scr_y()         ' DGROUP:09FC - screen Y of cell (1D)
-COMMON SHARED g_pal_buf()            ' DGROUP:0A58 - palette buffer (1D, 770)
+COMMON SHARED palette_buffer()            ' DGROUP:0A58 - palette buffer (1D, 770)
 COMMON SHARED g_buf_a$()             ' DGROUP:0ABE - inventory INVGM (2D, strings)
 COMMON SHARED g_gm_equip$()          ' DGROUP:0B1A - inventory INVARMGM (2D, strings)
 COMMON SHARED g_losi_equip$()        ' DGROUP:0B48 - inventory INVARMLO (2D, strings)
@@ -37,35 +37,35 @@ COMMON SHARED g_item_name$           ' DGROUP:0196 - item name for lookup
 ' --- scalars ---
 COMMON SHARED g_ui_a                 ' DGROUP:019A - receiver index
 COMMON SHARED g_ui_b                 ' DGROUP:019C - receiver index
-COMMON SHARED g_crt_bound_lo         ' DGROUP:039C
-COMMON SHARED g_crt_bound_lo2        ' DGROUP:039E
-COMMON SHARED g_crt_src_lo           ' DGROUP:03A0
-COMMON SHARED g_crt_src_lo2          ' DGROUP:03A2
+COMMON SHARED cursor_hit_y         ' DGROUP:039C
+COMMON SHARED cursor_hit_x        ' DGROUP:039E
+COMMON SHARED cursor_y           ' DGROUP:03A0
+COMMON SHARED cursor_x          ' DGROUP:03A2
 COMMON SHARED g_view_base&           ' DGROUP:0B7E - LONG
 COMMON SHARED g_view_base2&          ' DGROUP:0B82 - LONG
 COMMON SHARED g_view_stride&         ' DGROUP:0B8E - LONG
 COMMON SHARED g_step_a               ' DGROUP:0BA8
 COMMON SHARED g_step_b               ' DGROUP:0BAA
-COMMON SHARED g_cursor_shape         ' DGROUP:0BCC
+COMMON SHARED cursor_shape         ' DGROUP:0BCC
 COMMON SHARED g_view_center_x        ' DGROUP:0BDA
 COMMON SHARED g_view_center_y        ' DGROUP:0BDC
-COMMON SHARED g_monsters_unlocked    ' DGROUP:0BE4
-COMMON SHARED g_gm_attack            ' DGROUP:0C02
-COMMON SHARED g_losi_attack          ' DGROUP:0C04
+COMMON SHARED monsters_unlocked    ' DGROUP:0BE4
+COMMON SHARED attack_gm            ' DGROUP:0C02
+COMMON SHARED attack_losi          ' DGROUP:0C04
 COMMON SHARED g_monsters_active      ' DGROUP:0C08
-COMMON SHARED g_map_view_mode        ' DGROUP:0C0E
+COMMON SHARED raft_view        ' DGROUP:0C0E
 COMMON SHARED g_gm_str               ' DGROUP:0C2E
 COMMON SHARED g_gm_int               ' DGROUP:0C30
 COMMON SHARED g_gm_hp                ' DGROUP:0C32
 COMMON SHARED g_gm_mana              ' DGROUP:0C34
 COMMON SHARED g_gm_kills             ' DGROUP:0C36
-COMMON SHARED g_gm_face              ' DGROUP:0C38
+COMMON SHARED gm_face              ' DGROUP:0C38
 COMMON SHARED g_losi_str             ' DGROUP:0C3A
 COMMON SHARED g_losi_int             ' DGROUP:0C3C
 COMMON SHARED g_losi_hp              ' DGROUP:0C3E
 COMMON SHARED g_losi_mana            ' DGROUP:0C42
 COMMON SHARED g_losi_kills           ' DGROUP:0C44
-COMMON SHARED g_losi_face            ' DGROUP:0C46
+COMMON SHARED losi_face            ' DGROUP:0C46
 COMMON SHARED g_gm_str_lvl           ' DGROUP:0C48
 COMMON SHARED g_gm_int_lvl           ' DGROUP:0C4A
 COMMON SHARED g_gm_mana_max          ' DGROUP:0C4C
@@ -74,7 +74,7 @@ COMMON SHARED g_losi_str_lvl         ' DGROUP:0C50
 COMMON SHARED g_losi_int_lvl         ' DGROUP:0C52
 COMMON SHARED g_losi_mana_max        ' DGROUP:0C54
 COMMON SHARED g_losi_hp_max          ' DGROUP:0C56
-COMMON SHARED g_dialog_flag_a        ' DGROUP:0C5A
+COMMON SHARED dialog_scene_flag        ' DGROUP:0C5A
 COMMON SHARED g_dialog_active        ' DGROUP:0C5C
 COMMON SHARED g_timeout!             ' DGROUP:0C64 - SINGLE
 COMMON SHARED g_write_seg_selector   ' DGROUP:39D5
@@ -187,15 +187,15 @@ FOR n = 1 TO 44
 NEXT n
 
 ' === 0x18CE1: state checks ===
-IF g_dialog_active = 1 AND (g_losi_face = 1 OR g_losi_face = 7) THEN GOTO talk_begin
-IF g_dialog_active = 1 AND g_losi_face <> 1 THEN g_dialog_active = 0: GOTO done
+IF g_dialog_active = 1 AND (losi_face = 1 OR losi_face = 7) THEN GOTO talk_begin
+IF g_dialog_active = 1 AND losi_face <> 1 THEN g_dialog_active = 0: GOTO done
 IF g_dialog_active = 1 AND g_monsters_active = 1 THEN g_dialog_active = 0: GOTO done
 IF g_monsters_active = 1 THEN
     show_hint_line
     PRINT "Foes are near!";
     GOTO done
 END IF
-IF g_map_view_mode = 1 THEN
+IF raft_view = 1 THEN
     show_hint_line
     PRINT "Exit thy raft first!";
     GOTO done
@@ -206,18 +206,18 @@ SOUND 3000, .3
 PUT (g_cell_scr_x(7), g_cell_scr_y(7)), g_screen_tiles(1, 7), PSET
 update_clock_line
 zflag = 0
-g_cursor_shape = 10
+cursor_shape = 10
 wait_loop:
-text_block_mode3 g_crt_src_lo, g_crt_src_lo2, click_x, click_y
-g_crt_bound_lo2 = g_crt_src_lo2 + 8
-g_crt_bound_lo = g_crt_src_lo + 8
+text_block_mode3 cursor_y, cursor_x, click_x, click_y
+cursor_hit_x = cursor_x + 8
+cursor_hit_y = cursor_y + 8
 clear_window_clock
 IF click_x <> 0 THEN GOTO click_got
 GOTO wait_loop
 click_got:
 FOR y = 1 TO 11
     FOR x = 1 TO 11
-        IF g_cell_x(x) <= g_crt_bound_lo2 AND g_cell_x(x) + 15 >= g_crt_bound_lo2 AND g_cell_y(y) <= g_crt_bound_lo AND g_cell_y(y) + 15 >= g_crt_bound_lo THEN GOTO cell_found
+        IF g_cell_x(x) <= cursor_hit_x AND g_cell_x(x) + 15 >= cursor_hit_x AND g_cell_y(y) <= cursor_hit_y AND g_cell_y(y) + 15 >= cursor_hit_y THEN GOTO cell_found
     NEXT x
 NEXT y
 BEEP
@@ -233,7 +233,7 @@ IF m = 401 AND g_monsters_active = 1 THEN
     PUT (g_cell_scr_x(6), g_cell_scr_y(6)), g_screen_tiles(1, 6), PSET
     GOTO done
 END IF
-IF m = 401 AND g_losi_face <> 1 THEN
+IF m = 401 AND losi_face <> 1 THEN
     show_hint_line
     PRINT "Losi is in no condition to chat!";
     BEEP
@@ -290,15 +290,15 @@ person_fail:
 END IF
 person_found:
 sel = 0
-IF g_monsters_unlocked = 0 AND t$ = "PER12" THEN g_monsters_unlocked = 1: GOTO name_ready
-IF g_monsters_unlocked = 1 AND t$ = "PER12" THEN t$ = "PER13": GOTO name_ready
-IF t$ = "PER50" AND g_dialog_flag_a = 1 THEN
+IF monsters_unlocked = 0 AND t$ = "PER12" THEN monsters_unlocked = 1: GOTO name_ready
+IF monsters_unlocked = 1 AND t$ = "PER12" THEN t$ = "PER13": GOTO name_ready
+IF t$ = "PER50" AND dialog_scene_flag = 1 THEN
     sel = 1
     t$ = "PER50"
     nm$ = "LOSI1"
     GOTO name_ready
 END IF
-IF t$ = "PER50" AND g_dialog_flag_a = 2 THEN
+IF t$ = "PER50" AND dialog_scene_flag = 2 THEN
     sel = 1
     roll = INT(RND(1) * 4 + 1)
     IF roll = 1 THEN t$ = "PER51"
@@ -308,13 +308,13 @@ IF t$ = "PER50" AND g_dialog_flag_a = 2 THEN
     nm$ = "LOSI1"
     GOTO name_ready
 END IF
-IF t$ = "PER50" AND g_dialog_flag_a = 3 THEN
+IF t$ = "PER50" AND dialog_scene_flag = 3 THEN
     sel = 1
     t$ = "PER52"
     nm$ = "LOSI1"
     GOTO name_ready
 END IF
-IF t$ = "PER50" AND g_dialog_flag_a = 4 THEN
+IF t$ = "PER50" AND dialog_scene_flag = 4 THEN
     sel = 1
     t$ = "PER53"
     nm$ = "LOSI9"
@@ -530,7 +530,7 @@ SLEEP 2
 CLOSE #2
 CLS
 k4 = 0
-DEF SEG = VARSEG(g_pal_buf(0))
+DEF SEG = VARSEG(palette_buffer(0))
 FOR ic = 0 TO 255
     OUT &H3C8, ic
     OUT &H3C9, PEEK(k4)
@@ -572,8 +572,8 @@ IF t$ = "PER13.TLK" AND w$ = "ADVANCE" THEN
     PRINT "indeed!"
     PRINT "I'll heal thee, too.";
     PRINT CHR$(34)
-    g_gm_face = 1
-    g_losi_face = 1
+    gm_face = 1
+    losi_face = 1
     FOR i = 100 TO 2000 STEP 20
         SOUND i, .2
     NEXT i
@@ -880,7 +880,7 @@ FOR plev = 1 TO 10
         g_gm_int_lvl = rf!
         g_gm_hp = rc
         g_gm_str = rd
-        g_gm_attack = rd
+        attack_gm = rd
         g_gm_int = g_gm_int_lvl
         g_gm_mana = re
         GOTO hit_levels
@@ -900,7 +900,7 @@ FOR llev = 1 TO 10
         g_losi_int_lvl = rf!
         g_losi_hp = rc
         g_losi_str = rd
-        g_losi_attack = rd
+        attack_losi = rd
         g_losi_int = g_losi_int_lvl
         g_losi_mana = re
         RETURN

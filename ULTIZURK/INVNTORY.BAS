@@ -11,9 +11,9 @@ DEFINT A-Z
 DECLARE SUB inv_main ()
 DECLARE SUB clear_window_clock ()
 DECLARE SUB text_block_mode3 (a, b, c, d)
-DECLARE SUB update_view_sizes ()
+DECLARE SUB update_accent_colors ()
 DECLARE SUB update_clock_line ()
-DECLARE SUB anim_phase_key_2ef9 ()
+DECLARE SUB update_clock_text ()
 DECLARE SUB scan_map_cells ()
 DECLARE SUB parse_option_tokens ()
 DECLARE SUB text_block_mode0 ()
@@ -29,7 +29,7 @@ DECLARE SUB talk_main ()
 ' --- arrays (declared in GAME) ---
 COMMON SHARED g_tile()               ' DGROUP:0050 - tiles 130x480 (2D)
 COMMON SHARED g_map()                ' DGROUP:007E - map 12x12 (2D)
-COMMON SHARED g_marker_buf()         ' DGROUP:00DA - cell buffer (1D, 256)
+COMMON SHARED marker_buf()         ' DGROUP:00DA - cell buffer (1D, 256)
 COMMON SHARED g_cell_x()             ' DGROUP:0108 - screen X of cell (1D, 11)
 COMMON SHARED g_cell_y()             ' DGROUP:0136 - screen Y of cell (1D, 11)
 COMMON SHARED g_tiles_3()            ' DGROUP:01A2 - random tiles (2D 130x2)
@@ -50,7 +50,7 @@ COMMON SHARED g_screen_tiles()       ' DGROUP:09A0 - PUT buffer (2D 130x23)
 COMMON SHARED g_cell_scr_x()         ' DGROUP:09CE - screen X of cell (1D, 23)
 COMMON SHARED g_cell_scr_y()         ' DGROUP:09FC - screen Y of cell (1D, 23)
 COMMON SHARED g_sprite()             ' DGROUP:0A2A - item picture (2D 130x1)
-COMMON SHARED g_pal_buf()            ' DGROUP:0A58 - palette buffer (1D)
+COMMON SHARED palette_buffer()            ' DGROUP:0A58 - palette buffer (1D)
 COMMON SHARED g_invlo$()             ' DGROUP:0A90 - inventory INVLO (2D)
 COMMON SHARED g_buf_a$()             ' DGROUP:0ABE - inventory INVGM (2D)
 COMMON SHARED g_invbox$()            ' DGROUP:0AEC - inventory INVBOX (2D)
@@ -58,7 +58,7 @@ COMMON SHARED g_gm_equip$()          ' DGROUP:0B1A - worn INVARMGM (2D)
 COMMON SHARED g_losi_equip$()        ' DGROUP:0B48 - worn INVARMLO (2D)
 
 ' --- DGROUP strings ---
-COMMON SHARED g_walk_cells$          ' DGROUP:0A86 - list of cell codes
+COMMON SHARED kWalkCells          ' DGROUP:0A86 - list of cell codes
 COMMON SHARED g_clock$               ' DGROUP:03D4 - time string
 COMMON SHARED g_dlg_resp$            ' DGROUP:0192
 COMMON SHARED g_item_name$           ' DGROUP:0196
@@ -66,18 +66,18 @@ COMMON SHARED g_item_name$           ' DGROUP:0196
 ' --- scalars ---
 COMMON SHARED g_ui_a                 ' DGROUP:019A
 COMMON SHARED g_ui_b                 ' DGROUP:019C
-COMMON SHARED g_crt_bound_lo         ' DGROUP:039C
-COMMON SHARED g_crt_bound_lo2        ' DGROUP:039E
-COMMON SHARED g_crt_src_lo           ' DGROUP:03A0
-COMMON SHARED g_crt_src_lo2          ' DGROUP:03A2
+COMMON SHARED cursor_hit_y         ' DGROUP:039C
+COMMON SHARED cursor_hit_x        ' DGROUP:039E
+COMMON SHARED cursor_y           ' DGROUP:03A0
+COMMON SHARED cursor_x          ' DGROUP:03A2
 COMMON SHARED g_work_buf_3d2         ' DGROUP:03D2 - X of text block
 COMMON SHARED g_view_base&           ' DGROUP:0B7E
 COMMON SHARED g_view_base2&          ' DGROUP:0B82
 COMMON SHARED g_view_stride&         ' DGROUP:0B8E
-COMMON SHARED g_window_state         ' DGROUP:0B96
-COMMON SHARED g_anim_phase           ' DGROUP:0B98
-COMMON SHARED g_anim_aux             ' DGROUP:0B9C
-COMMON SHARED g_tileset              ' DGROUP:0BB4
+COMMON SHARED view_cell_code         ' DGROUP:0B96
+COMMON SHARED clock_minute           ' DGROUP:0B98
+COMMON SHARED clock_hour             ' DGROUP:0B9C
+COMMON SHARED player_frame              ' DGROUP:0BB4
 COMMON SHARED g_view_center_x        ' DGROUP:0BDA
 COMMON SHARED g_view_center_y        ' DGROUP:0BDC
 COMMON SHARED g_view_target_x        ' DGROUP:0BDE
@@ -86,12 +86,12 @@ COMMON SHARED g_view_cell_src_x      ' DGROUP:0BEA
 COMMON SHARED g_view_cell_src_y      ' DGROUP:0BEC
 COMMON SHARED g_step_a               ' DGROUP:0BA8
 COMMON SHARED g_step_b               ' DGROUP:0BAA
-COMMON SHARED g_cursor_shape         ' DGROUP:0BCC
-COMMON SHARED g_monsters_unlocked    ' DGROUP:0BE4
-COMMON SHARED g_gm_attack            ' DGROUP:0C02
-COMMON SHARED g_losi_attack          ' DGROUP:0C04
+COMMON SHARED cursor_shape         ' DGROUP:0BCC
+COMMON SHARED monsters_unlocked    ' DGROUP:0BE4
+COMMON SHARED attack_gm            ' DGROUP:0C02
+COMMON SHARED attack_losi          ' DGROUP:0C04
 COMMON SHARED g_monsters_active      ' DGROUP:0C08
-COMMON SHARED g_map_view_mode        ' DGROUP:0C0E
+COMMON SHARED raft_view        ' DGROUP:0C0E
 COMMON SHARED g_parse_flag           ' DGROUP:0C24
 COMMON SHARED g_gm_ac                ' DGROUP:0C26 - GM defense total
 COMMON SHARED g_losi_ac              ' DGROUP:0C28 - LO defense total
@@ -99,13 +99,13 @@ COMMON SHARED g_gm_str               ' DGROUP:0C2E
 COMMON SHARED g_gm_int               ' DGROUP:0C30
 COMMON SHARED g_gm_hp                ' DGROUP:0C32 - GM mana
 COMMON SHARED g_gm_mana              ' DGROUP:0C34
-COMMON SHARED g_gm_face              ' DGROUP:0C38
+COMMON SHARED gm_face              ' DGROUP:0C38
 COMMON SHARED g_losi_str             ' DGROUP:0C3A
 COMMON SHARED g_losi_int             ' DGROUP:0C3C
 COMMON SHARED g_losi_hp              ' DGROUP:0C3E - LO mana
 COMMON SHARED g_losi_mana            ' DGROUP:0C42
 COMMON SHARED g_losi_kills           ' DGROUP:0C44
-COMMON SHARED g_losi_face            ' DGROUP:0C46
+COMMON SHARED losi_face            ' DGROUP:0C46
 COMMON SHARED g_gm_str_lvl           ' DGROUP:0C48
 COMMON SHARED g_gm_int_lvl           ' DGROUP:0C4A
 COMMON SHARED g_gm_mana_max          ' DGROUP:0C4C
@@ -114,7 +114,7 @@ COMMON SHARED g_losi_str_lvl         ' DGROUP:0C50
 COMMON SHARED g_losi_int_lvl         ' DGROUP:0C52
 COMMON SHARED g_losi_mana_max        ' DGROUP:0C54
 COMMON SHARED g_losi_hp_max          ' DGROUP:0C56
-COMMON SHARED g_dialog_flag_a        ' DGROUP:0C5A
+COMMON SHARED dialog_scene_flag        ' DGROUP:0C5A
 COMMON SHARED g_dialog_active        ' DGROUP:0C5C
 COMMON SHARED g_timeout!             ' DGROUP:0C64 - SINGLE, purse
 
@@ -202,16 +202,16 @@ CLOSE #8
 ' === 0xF119: inventory menu main loop ===
 menu_loop:
 clear_window_clock
-text_block_mode3 g_crt_src_lo, g_crt_src_lo2, v2, v3
-g_crt_bound_lo2 = g_crt_src_lo2 + 8
-g_crt_bound_lo = g_crt_src_lo + 8
-update_view_sizes
+text_block_mode3 cursor_y, cursor_x, v2, v3
+cursor_hit_x = cursor_x + 8
+cursor_hit_y = cursor_y + 8
+update_accent_colors
 
 ' cell 23 - inventory/armor screen
-IF g_cell_scr_x(23) <= g_crt_bound_lo2 AND g_cell_scr_x(23) + 15 >= g_crt_bound_lo2 AND g_cell_scr_y(23) <= g_crt_bound_lo AND g_cell_scr_y(23) + 15 >= g_crt_bound_lo AND v2 <> 0 THEN GOTO armor_screen
+IF g_cell_scr_x(23) <= cursor_hit_x AND g_cell_scr_x(23) + 15 >= cursor_hit_x AND g_cell_scr_y(23) <= cursor_hit_y AND g_cell_scr_y(23) + 15 >= cursor_hit_y AND v2 <> 0 THEN GOTO armor_screen
 
 ' cell 17 - "move item"
-IF g_cell_scr_x(17) <= g_crt_bound_lo2 AND g_cell_scr_x(17) + 15 >= g_crt_bound_lo2 AND g_cell_scr_y(17) <= g_crt_bound_lo AND g_cell_scr_y(17) + 15 >= g_crt_bound_lo AND v2 <> 0 THEN
+IF g_cell_scr_x(17) <= cursor_hit_x AND g_cell_scr_x(17) + 15 >= cursor_hit_x AND g_cell_scr_y(17) <= cursor_hit_y AND g_cell_scr_y(17) + 15 >= cursor_hit_y AND v2 <> 0 THEN
     PUT (g_cell_scr_x(17), g_cell_scr_y(17)), g_screen_tiles(1, 18), PSET
     SOUND 4000, .5
     update_clock_line
@@ -219,7 +219,7 @@ IF g_cell_scr_x(17) <= g_crt_bound_lo2 AND g_cell_scr_x(17) + 15 >= g_crt_bound_
 END IF
 
 ' cell 19 - "wear/take"
-IF g_cell_scr_x(19) <= g_crt_bound_lo2 AND g_cell_scr_x(19) + 15 >= g_crt_bound_lo2 AND g_cell_scr_y(19) <= g_crt_bound_lo AND g_cell_scr_y(19) + 15 >= g_crt_bound_lo AND v2 <> 0 THEN
+IF g_cell_scr_x(19) <= cursor_hit_x AND g_cell_scr_x(19) + 15 >= cursor_hit_x AND g_cell_scr_y(19) <= cursor_hit_y AND g_cell_scr_y(19) + 15 >= cursor_hit_y AND v2 <> 0 THEN
     PUT (g_cell_scr_x(19), g_cell_scr_y(19)), g_screen_tiles(1, 20), PSET
     SOUND 4000, .5
     update_clock_line
@@ -227,7 +227,7 @@ IF g_cell_scr_x(19) <= g_crt_bound_lo2 AND g_cell_scr_x(19) + 15 >= g_crt_bound_
 END IF
 
 ' cell 21 - "wear/remove"
-IF g_cell_scr_x(21) <= g_crt_bound_lo2 AND g_cell_scr_x(21) + 15 >= g_crt_bound_lo2 AND g_cell_scr_y(21) <= g_crt_bound_lo AND g_cell_scr_y(21) + 15 >= g_crt_bound_lo AND v2 <> 0 THEN
+IF g_cell_scr_x(21) <= cursor_hit_x AND g_cell_scr_x(21) + 15 >= cursor_hit_x AND g_cell_scr_y(21) <= cursor_hit_y AND g_cell_scr_y(21) + 15 >= cursor_hit_y AND v2 <> 0 THEN
     PUT (g_cell_scr_x(21), g_cell_scr_y(21)), g_screen_tiles(1, 22), PSET
     SOUND 4000, .5
     update_clock_line
@@ -235,7 +235,7 @@ IF g_cell_scr_x(21) <= g_crt_bound_lo2 AND g_cell_scr_x(21) + 15 >= g_crt_bound_
 END IF
 
 ' cell 15 - "take from map"
-IF g_cell_scr_x(15) <= g_crt_bound_lo2 AND g_cell_scr_x(15) + 15 >= g_crt_bound_lo2 AND g_cell_scr_y(15) <= g_crt_bound_lo AND g_cell_scr_y(15) + 15 >= g_crt_bound_lo AND v2 <> 0 THEN
+IF g_cell_scr_x(15) <= cursor_hit_x AND g_cell_scr_x(15) + 15 >= cursor_hit_x AND g_cell_scr_y(15) <= cursor_hit_y AND g_cell_scr_y(15) + 15 >= cursor_hit_y AND v2 <> 0 THEN
     PUT (g_cell_scr_x(15), g_cell_scr_y(15)), g_screen_tiles(1, 16), PSET
     SOUND 4000, .5
     update_clock_line
@@ -253,16 +253,16 @@ GOSUB print_hint_line
 PRINT "Select item to move:";
 move_pick:
 clear_window_clock
-text_block_mode3 g_crt_src_lo, g_crt_src_lo2, v2, v3
-g_crt_bound_lo2 = g_crt_src_lo2 + 8
-g_crt_bound_lo = g_crt_src_lo + 8
-update_view_sizes
+text_block_mode3 cursor_y, cursor_x, v2, v3
+cursor_hit_x = cursor_x + 8
+cursor_hit_y = cursor_y + 8
+update_accent_colors
 FOR j3 = 1 TO 4
     FOR i3 = 1 TO 4
-        IF g_wx_a(i3) <= g_crt_bound_lo2 THEN
-            IF g_wx_a(i3) + 17 >= g_crt_bound_lo2 THEN
-                IF g_wy_a(j3) <= g_crt_bound_lo THEN
-                    IF g_wy_a(j3) + 17 >= g_crt_bound_lo THEN
+        IF g_wx_a(i3) <= cursor_hit_x THEN
+            IF g_wx_a(i3) + 17 >= cursor_hit_x THEN
+                IF g_wy_a(j3) <= cursor_hit_y THEN
+                    IF g_wy_a(j3) + 17 >= cursor_hit_y THEN
                         IF LEFT$(g_buf_a$(i3, j3), 4) <> "GREY" THEN
                             IF v2 <> 0 THEN
                                 s$ = g_buf_a$(i3, j3)
@@ -282,10 +282,10 @@ FOR j3 = 1 TO 4
 NEXT j3
 FOR j3 = 1 TO 4
     FOR i3 = 1 TO 4
-        IF g_wx_b(i3) <= g_crt_bound_lo2 THEN
-            IF g_wx_b(i3) + 17 >= g_crt_bound_lo2 THEN
-                IF g_wy_b(j3) <= g_crt_bound_lo THEN
-                    IF g_wy_b(j3) + 17 >= g_crt_bound_lo THEN
+        IF g_wx_b(i3) <= cursor_hit_x THEN
+            IF g_wx_b(i3) + 17 >= cursor_hit_x THEN
+                IF g_wy_b(j3) <= cursor_hit_y THEN
+                    IF g_wy_b(j3) + 17 >= cursor_hit_y THEN
                         IF LEFT$(g_invlo$(i3, j3), 4) <> "GREY" THEN
                             IF v2 <> 0 THEN
                                 s$ = g_invlo$(i3, j3)
@@ -306,10 +306,10 @@ NEXT j3
 FOR j3 = 1 TO 3
     FOR i3 = 1 TO 3
         IF g_parse_flag <> 1 THEN GOTO move_no_bo
-        IF g_wx_c(i3) <= g_crt_bound_lo2 THEN
-            IF g_wx_c(i3) + 17 >= g_crt_bound_lo2 THEN
-                IF g_wy_c(j3) <= g_crt_bound_lo THEN
-                    IF g_wy_c(j3) + 17 >= g_crt_bound_lo THEN
+        IF g_wx_c(i3) <= cursor_hit_x THEN
+            IF g_wx_c(i3) + 17 >= cursor_hit_x THEN
+                IF g_wy_c(j3) <= cursor_hit_y THEN
+                    IF g_wy_c(j3) + 17 >= cursor_hit_y THEN
                         IF LEFT$(g_invbox$(i3, j3), 4) <> "GREY" THEN
                             IF v2 <> 0 THEN
                                 s$ = g_invbox$(i3, j3)
@@ -341,13 +341,13 @@ GOTO move_pick
 ' === 0xF882: "Select spot to move to" screen ===
 move_dest:
 clear_window_clock
-text_block_mode3 g_crt_src_lo, g_crt_src_lo2, v2, v3
-g_crt_bound_lo2 = g_crt_src_lo2 + 8
-g_crt_bound_lo = g_crt_src_lo + 8
-update_view_sizes
+text_block_mode3 cursor_y, cursor_x, v2, v3
+cursor_hit_x = cursor_x + 8
+cursor_hit_y = cursor_y + 8
+update_accent_colors
 FOR j4 = 1 TO 4
     FOR i4 = 1 TO 4
-        IF g_wx_a(i4) <= g_crt_bound_lo2 AND g_wx_a(i4) + 17 >= g_crt_bound_lo2 AND g_wy_a(j4) <= g_crt_bound_lo AND g_wy_a(j4) + 17 >= g_crt_bound_lo AND LEFT$(g_buf_a$(i4, j4), 4) = "GREY" AND v2 <> 0 THEN
+        IF g_wx_a(i4) <= cursor_hit_x AND g_wx_a(i4) + 17 >= cursor_hit_x AND g_wy_a(j4) <= cursor_hit_y AND g_wy_a(j4) + 17 >= cursor_hit_y AND LEFT$(g_buf_a$(i4, j4), 4) = "GREY" AND v2 <> 0 THEN
             s2$ = g_buf_a$(i4, j4)
             t2$ = "GM"
             GOTO move_commit
@@ -356,7 +356,7 @@ FOR j4 = 1 TO 4
 NEXT j4
 FOR j4 = 1 TO 4
     FOR i4 = 1 TO 4
-        IF g_wx_b(i4) <= g_crt_bound_lo2 AND g_wx_b(i4) + 17 >= g_crt_bound_lo2 AND g_wy_b(j4) <= g_crt_bound_lo AND g_wy_b(j4) + 17 >= g_crt_bound_lo AND LEFT$(g_invlo$(i4, j4), 4) = "GREY" AND v2 <> 0 THEN
+        IF g_wx_b(i4) <= cursor_hit_x AND g_wx_b(i4) + 17 >= cursor_hit_x AND g_wy_b(j4) <= cursor_hit_y AND g_wy_b(j4) + 17 >= cursor_hit_y AND LEFT$(g_invlo$(i4, j4), 4) = "GREY" AND v2 <> 0 THEN
             s2$ = g_invlo$(i4, j4)
             t2$ = "LO"
             GOTO move_commit
@@ -365,7 +365,7 @@ FOR j4 = 1 TO 4
 NEXT j4
 FOR j4 = 1 TO 3
     FOR i4 = 1 TO 3
-        IF g_parse_flag = 1 AND g_wx_c(i4) <= g_crt_bound_lo2 AND g_wx_c(i4) + 17 >= g_crt_bound_lo2 AND g_wy_c(j4) <= g_crt_bound_lo AND g_wy_c(j4) + 17 >= g_crt_bound_lo AND LEFT$(g_invbox$(i4, j4), 4) = "GREY" AND v2 <> 0 THEN
+        IF g_parse_flag = 1 AND g_wx_c(i4) <= cursor_hit_x AND g_wx_c(i4) + 17 >= cursor_hit_x AND g_wy_c(j4) <= cursor_hit_y AND g_wy_c(j4) + 17 >= cursor_hit_y AND LEFT$(g_invbox$(i4, j4), 4) = "GREY" AND v2 <> 0 THEN
             s2$ = g_invbox$(i4, j4)
             t2$ = "BO"
             GOTO move_commit
@@ -459,16 +459,16 @@ GOSUB print_hint_line
 PRINT "Select item to wear, blank to remove:";
 wear_pick:
 clear_window_clock
-text_block_mode3 g_crt_src_lo, g_crt_src_lo2, v2, v3
-g_crt_bound_lo2 = g_crt_src_lo2 + 8
-g_crt_bound_lo = g_crt_src_lo + 8
-update_view_sizes
+text_block_mode3 cursor_y, cursor_x, v2, v3
+cursor_hit_x = cursor_x + 8
+cursor_hit_y = cursor_y + 8
+update_accent_colors
 FOR j3 = 1 TO 4
     FOR i3 = 1 TO 4
-        IF g_wx_a(i3) <= g_crt_bound_lo2 THEN
-            IF g_wx_a(i3) + 17 >= g_crt_bound_lo2 THEN
-                IF g_wy_a(j3) <= g_crt_bound_lo THEN
-                    IF g_wy_a(j3) + 17 >= g_crt_bound_lo THEN
+        IF g_wx_a(i3) <= cursor_hit_x THEN
+            IF g_wx_a(i3) + 17 >= cursor_hit_x THEN
+                IF g_wy_a(j3) <= cursor_hit_y THEN
+                    IF g_wy_a(j3) + 17 >= cursor_hit_y THEN
                         IF v2 <> 0 THEN
                             s$ = g_buf_a$(i3, j3)
                             t$ = "GM"
@@ -486,10 +486,10 @@ FOR j3 = 1 TO 4
 NEXT j3
 FOR j3 = 1 TO 4
     FOR i3 = 1 TO 4
-        IF g_wx_b(i3) <= g_crt_bound_lo2 THEN
-            IF g_wx_b(i3) + 17 >= g_crt_bound_lo2 THEN
-                IF g_wy_b(j3) <= g_crt_bound_lo THEN
-                    IF g_wy_b(j3) + 17 >= g_crt_bound_lo THEN
+        IF g_wx_b(i3) <= cursor_hit_x THEN
+            IF g_wx_b(i3) + 17 >= cursor_hit_x THEN
+                IF g_wy_b(j3) <= cursor_hit_y THEN
+                    IF g_wy_b(j3) + 17 >= cursor_hit_y THEN
                         IF v2 <> 0 THEN
                             s$ = g_invlo$(i3, j3)
                             t$ = "LO"
@@ -578,11 +578,11 @@ NEXT jj
 ' --- slot selection (remove or wear) ---
 wear_slot:
 clear_window_clock
-text_block_mode3 g_crt_src_lo, g_crt_src_lo2, v2, v3
-g_crt_bound_lo2 = g_crt_src_lo2 + 8
-g_crt_bound_lo = g_crt_src_lo + 8
-update_view_sizes
-IF g_wx_d(2) <= g_crt_bound_lo2 AND g_wx_d(2) + 17 >= g_crt_bound_lo2 AND g_wy_d(2) <= g_crt_bound_lo AND g_wy_d(2) + 17 >= g_crt_bound_lo AND t$ = "GM" AND v2 <> 0 THEN
+text_block_mode3 cursor_y, cursor_x, v2, v3
+cursor_hit_x = cursor_x + 8
+cursor_hit_y = cursor_y + 8
+update_accent_colors
+IF g_wx_d(2) <= cursor_hit_x AND g_wx_d(2) + 17 >= cursor_hit_x AND g_wy_d(2) <= cursor_hit_y AND g_wy_d(2) + 17 >= cursor_hit_y AND t$ = "GM" AND v2 <> 0 THEN
     GOSUB print_hint_line
     PRINT "Not there!";
     BEEP
@@ -593,7 +593,7 @@ IF g_wx_d(2) <= g_crt_bound_lo2 AND g_wx_d(2) + 17 >= g_crt_bound_lo2 AND g_wy_d
     GOSUB print_hint_line
     GOTO redraw_all
 END IF
-IF g_wx_e(2) <= g_crt_bound_lo2 AND g_wx_e(2) + 17 >= g_crt_bound_lo2 AND g_wy_e(2) <= g_crt_bound_lo AND g_wy_e(2) + 17 >= g_crt_bound_lo AND t$ = "LO" AND v2 <> 0 THEN
+IF g_wx_e(2) <= cursor_hit_x AND g_wx_e(2) + 17 >= cursor_hit_x AND g_wy_e(2) <= cursor_hit_y AND g_wy_e(2) + 17 >= cursor_hit_y AND t$ = "LO" AND v2 <> 0 THEN
     GOSUB print_hint_line
     PRINT "Not there!";
     BEEP
@@ -606,10 +606,10 @@ IF g_wx_e(2) <= g_crt_bound_lo2 AND g_wx_e(2) + 17 >= g_crt_bound_lo2 AND g_wy_e
 END IF
 FOR j3 = 1 TO 3
     FOR i3 = 1 TO 3
-        IF g_wx_d(i3) <= g_crt_bound_lo2 THEN
-            IF g_wx_d(i3) + 17 >= g_crt_bound_lo2 THEN
-                IF g_wy_d(j3) <= g_crt_bound_lo THEN
-                    IF g_wy_d(j3) + 17 >= g_crt_bound_lo THEN
+        IF g_wx_d(i3) <= cursor_hit_x THEN
+            IF g_wx_d(i3) + 17 >= cursor_hit_x THEN
+                IF g_wy_d(j3) <= cursor_hit_y THEN
+                    IF g_wy_d(j3) + 17 >= cursor_hit_y THEN
                         IF t$ = "GM" THEN
                             IF v2 <> 0 THEN
                                 w$ = "GM"
@@ -644,10 +644,10 @@ FOR j3 = 1 TO 3
 NEXT j3
 FOR j3 = 1 TO 3
     FOR i3 = 1 TO 3
-        IF g_wx_e(i3) <= g_crt_bound_lo2 THEN
-            IF g_wx_e(i3) + 17 >= g_crt_bound_lo2 THEN
-                IF g_wy_e(j3) <= g_crt_bound_lo THEN
-                    IF g_wy_e(j3) + 17 >= g_crt_bound_lo THEN
+        IF g_wx_e(i3) <= cursor_hit_x THEN
+            IF g_wx_e(i3) + 17 >= cursor_hit_x THEN
+                IF g_wy_e(j3) <= cursor_hit_y THEN
+                    IF g_wy_e(j3) + 17 >= cursor_hit_y THEN
                         IF t$ = "LO" THEN
                             IF v2 <> 0 THEN
                                 w$ = "LO"
@@ -752,15 +752,15 @@ GOSUB print_hint_line
 PRINT "Select inven item or container on map:";
 map_pick:
 clear_window_clock
-text_block_mode3 g_crt_src_lo, g_crt_src_lo2, v2, v3
-g_crt_bound_lo2 = g_crt_src_lo2 + 8
-g_crt_bound_lo = g_crt_src_lo + 8
+text_block_mode3 cursor_y, cursor_x, v2, v3
+cursor_hit_x = cursor_x + 8
+cursor_hit_y = cursor_y + 8
 FOR j3 = 1 TO 4
     FOR i3 = 1 TO 4
-        IF g_wx_a(i3) <= g_crt_bound_lo2 THEN
-            IF g_wx_a(i3) + 17 >= g_crt_bound_lo2 THEN
-                IF g_wy_a(j3) <= g_crt_bound_lo THEN
-                    IF g_wy_a(j3) + 17 >= g_crt_bound_lo THEN
+        IF g_wx_a(i3) <= cursor_hit_x THEN
+            IF g_wx_a(i3) + 17 >= cursor_hit_x THEN
+                IF g_wy_a(j3) <= cursor_hit_y THEN
+                    IF g_wy_a(j3) + 17 >= cursor_hit_y THEN
                         IF LEFT$(g_buf_a$(i3, j3), 4) <> "GREY" THEN
                             IF v2 <> 0 THEN
                                 s$ = g_buf_a$(i3, j3)
@@ -779,10 +779,10 @@ FOR j3 = 1 TO 4
 NEXT j3
 FOR j3 = 1 TO 4
     FOR i3 = 1 TO 4
-        IF g_wx_b(i3) <= g_crt_bound_lo2 THEN
-            IF g_wx_b(i3) + 17 >= g_crt_bound_lo2 THEN
-                IF g_wy_b(j3) <= g_crt_bound_lo THEN
-                    IF g_wy_b(j3) + 17 >= g_crt_bound_lo THEN
+        IF g_wx_b(i3) <= cursor_hit_x THEN
+            IF g_wx_b(i3) + 17 >= cursor_hit_x THEN
+                IF g_wy_b(j3) <= cursor_hit_y THEN
+                    IF g_wy_b(j3) + 17 >= cursor_hit_y THEN
                         IF LEFT$(g_invlo$(i3, j3), 4) <> "GREY" THEN
                             IF v2 <> 0 THEN
                                 s$ = g_invlo$(i3, j3)
@@ -799,13 +799,13 @@ FOR j3 = 1 TO 4
         END IF
     NEXT i3
 NEXT j3
-update_view_sizes
+update_accent_colors
 IF v2 <> 0 THEN
     FOR gy = 5 TO 7
         FOR gx = 5 TO 7
             tv = g_map(gx, gy)
-            IF g_cell_x(gx) <= g_crt_bound_lo2 AND g_cell_x(gx) + 15 >= g_crt_bound_lo2 AND _
-               g_cell_y(gy) <= g_crt_bound_lo AND g_cell_y(gy) + 15 >= g_crt_bound_lo AND _
+            IF g_cell_x(gx) <= cursor_hit_x AND g_cell_x(gx) + 15 >= cursor_hit_x AND _
+               g_cell_y(gy) <= cursor_hit_y AND g_cell_y(gy) + 15 >= cursor_hit_y AND _
                (tv = &HD2 OR tv = &HDC OR tv = &HDB OR tv = &HFA OR tv = &HF4 OR tv = &HFE OR tv = &H117 OR tv = &H10B) THEN GOTO map_object
         NEXT gx
     NEXT gy
@@ -824,7 +824,7 @@ IF s$ = "BEDROLL.ITM" THEN
         update_clock_line
         GOTO menu_loop
     END IF
-    IF g_map_view_mode = 1 THEN
+    IF raft_view = 1 THEN
         GOSUB print_hint_line
         PRINT "Can't sleep at sea!";
         BEEP
@@ -840,7 +840,7 @@ IF s$ = "BEDROLL.ITM" THEN
         update_clock_line
         GOTO menu_loop
     END IF
-    IF g_anim_aux = 1 THEN
+    IF clock_hour = 1 THEN
         GOSUB print_hint_line
         PRINT "'Tis too early to sleep!";
         BEEP
@@ -852,7 +852,7 @@ IF s$ = "BEDROLL.ITM" THEN
     c2 = g_map(7, 6)
     c3 = g_map(6, 7)
     c4 = g_map(7, 7)
-    IF INSTR(g_walk_cells$ + "401 ", STR$(c1) + " ") <> 0 AND INSTR(g_walk_cells$ + "401 ", STR$(c2) + " ") <> 0 AND INSTR(g_walk_cells$ + "401 ", STR$(c3) + " ") <> 0 AND INSTR(g_walk_cells$ + "401 ", STR$(c4) + " ") <> 0 THEN GOTO tent_ok
+    IF INSTR(kWalkCells + "401 ", STR$(c1) + " ") <> 0 AND INSTR(kWalkCells + "401 ", STR$(c2) + " ") <> 0 AND INSTR(kWalkCells + "401 ", STR$(c3) + " ") <> 0 AND INSTR(kWalkCells + "401 ", STR$(c4) + " ") <> 0 THEN GOTO tent_ok
 tent_blocked:
     GOSUB print_hint_line
     PRINT "Not clear to set up tent!";
@@ -861,10 +861,10 @@ tent_blocked:
     update_clock_line
     GOTO menu_loop
 tent_ok:
-    g_gm_face = 7
-    g_losi_face = 7
+    gm_face = 7
+    losi_face = 7
     g_dialog_active = 1
-    g_dialog_flag_a = 4
+    dialog_scene_flag = 4
     talk_main
     text_block_mode0
     dlg1 = 2
@@ -876,7 +876,7 @@ tent_ok:
     g_dialog_active = 0
     GOSUB print_hint_line
     PRINT "You make camp for the night...";
-    PUT (g_cell_x(g_view_cell_src_x), g_cell_y(g_view_cell_src_y)), g_tile(1, g_window_state), PSET
+    PUT (g_cell_x(g_view_cell_src_x), g_cell_y(g_view_cell_src_y)), g_tile(1, view_cell_code), PSET
     PUT (g_cell_x(6), g_cell_y(6)), g_tile(1, 409), PSET
     PUT (g_cell_x(7), g_cell_y(6)), g_tile(1, 419), PSET
     PUT (g_cell_x(6), g_cell_y(7)), g_tile(1, 429), PSET
@@ -884,8 +884,8 @@ tent_ok:
     SLEEP 3
     FOR cnt = 1 TO 2000
         anim_tick
-        IF g_anim_phase = 0 THEN
-            anim_phase_key_2ef9
+        IF clock_minute = 0 THEN
+            update_clock_text
             GOSUB print_hint_line
             COLOR 138
             PRINT "Sleeping... ";
@@ -895,14 +895,14 @@ tent_ok:
             update_clock_line
             update_clock_line
         END IF
-        IF g_anim_aux = 1 THEN
+        IF clock_hour = 1 THEN
             GOSUB print_hint_line
             PRINT "Thou art refreshed.";
             scan_map_cells
             PUT (g_cell_x(6), g_cell_y(6)), g_tile(1, g_map(6, 6)), PSET
-            g_gm_face = 1
-            g_losi_face = 1
-            g_dialog_flag_a = 1
+            gm_face = 1
+            losi_face = 1
+            dialog_scene_flag = 1
             g_gm_hp = g_gm_hp_max
             g_losi_hp = g_losi_hp_max
             g_gm_str = g_gm_str_lvl
@@ -915,11 +915,11 @@ tent_ok:
             FOR py = &H59 TO &H68
                 FOR px = &H59 TO &H68
                     k = k + 1
-                    IF g_tilemap(k, g_tileset) = &H53 THEN
-                        g_marker_buf(k) = POINT(px, py)
+                    IF g_tilemap(k, player_frame) = &H53 THEN
+                        marker_buf(k) = POINT(px, py)
                     END IF
-                    IF g_tilemap(k, g_tileset) <> &H53 THEN
-                        g_marker_buf(k) = g_tilemap(k, g_tileset)
+                    IF g_tilemap(k, player_frame) <> &H53 THEN
+                        marker_buf(k) = g_tilemap(k, player_frame)
                     END IF
                 NEXT px
             NEXT py
@@ -927,8 +927,8 @@ tent_ok:
             FOR py = &H59 TO &H68
                 FOR px = &H59 TO &H68
                     k = k + 1
-                    IF g_tilemap(k, g_tileset) = &H53 THEN PSET (px, py), g_marker_buf(k)
-                    IF g_tilemap(k, g_tileset) <> &H53 THEN PSET (px, py), g_tilemap(k, g_tileset)
+                    IF g_tilemap(k, player_frame) = &H53 THEN PSET (px, py), marker_buf(k)
+                    IF g_tilemap(k, player_frame) <> &H53 THEN PSET (px, py), g_tilemap(k, player_frame)
                 NEXT px
             NEXT py
             GOTO armor_screen
@@ -963,7 +963,7 @@ IF s$ = "PWATCH.ITM" THEN
     FOR fq = 100 TO 2000 STEP 100
         SOUND fq, .3
     NEXT fq
-    anim_phase_key_2ef9
+    update_clock_text
     GOSUB print_hint_line
     PRINT "The time is: ";
     PRINT g_clock$;
@@ -1045,8 +1045,8 @@ FOR fq = 1 TO 15
     END IF
 NEXT fq
 COLOR 138
-IF g_wx_a(1) > g_crt_bound_lo2 THEN PRINT "Can't be used from there.";
-IF g_wx_a(1) <= g_crt_bound_lo2 THEN PRINT "Not usable.";
+IF g_wx_a(1) > cursor_hit_x THEN PRINT "Can't be used from there.";
+IF g_wx_a(1) <= cursor_hit_x THEN PRINT "Not usable.";
 update_clock_line
 PUT (g_cell_scr_x(17), g_cell_scr_y(17)), g_screen_tiles(1, 17), PSET
 GOTO menu_loop
@@ -1054,14 +1054,14 @@ GOTO menu_loop
 ' === 0x12608: "take item from map" screen ===
 take_screen:
 clear_window_clock
-text_block_mode3 g_crt_src_lo, g_crt_src_lo2, v2, v3
-g_crt_bound_lo2 = g_crt_src_lo2 + 8
-g_crt_bound_lo = g_crt_src_lo + 8
-update_view_sizes
+text_block_mode3 cursor_y, cursor_x, v2, v3
+cursor_hit_x = cursor_x + 8
+cursor_hit_y = cursor_y + 8
+update_accent_colors
 take_pick:
 FOR j4 = 1 TO 4
     FOR i4 = 1 TO 4
-        IF (v2 OR v3) AND g_wx_a(i4) <= g_crt_bound_lo2 AND g_wx_a(i4) + 17 >= g_crt_bound_lo2 AND g_wy_a(j4) <= g_crt_bound_lo AND g_wy_a(j4) + 17 >= g_crt_bound_lo THEN
+        IF (v2 OR v3) AND g_wx_a(i4) <= cursor_hit_x AND g_wx_a(i4) + 17 >= cursor_hit_x AND g_wy_a(j4) <= cursor_hit_y AND g_wy_a(j4) + 17 >= cursor_hit_y THEN
             s3$ = g_buf_a$(i4, j4)
             GOTO take_found
         END IF
@@ -1069,7 +1069,7 @@ FOR j4 = 1 TO 4
 NEXT j4
 FOR j4 = 1 TO 4
     FOR i4 = 1 TO 4
-        IF (v2 OR v3) AND g_wx_b(i4) <= g_crt_bound_lo2 AND g_wx_b(i4) + 17 >= g_crt_bound_lo2 AND g_wy_b(j4) <= g_crt_bound_lo AND g_wy_b(j4) + 17 >= g_crt_bound_lo THEN
+        IF (v2 OR v3) AND g_wx_b(i4) <= cursor_hit_x AND g_wx_b(i4) + 17 >= cursor_hit_x AND g_wy_b(j4) <= cursor_hit_y AND g_wy_b(j4) + 17 >= cursor_hit_y THEN
             s3$ = g_invlo$(i4, j4)
             GOTO take_found
         END IF
@@ -1077,7 +1077,7 @@ FOR j4 = 1 TO 4
 NEXT j4
 FOR j4 = 1 TO 3
     FOR i4 = 1 TO 3
-        IF (v2 OR v3) AND g_parse_flag = 1 AND g_wx_c(i4) <= g_crt_bound_lo2 AND g_wx_c(i4) + 17 >= g_crt_bound_lo2 AND g_wy_c(j4) <= g_crt_bound_lo AND g_wy_c(j4) + 17 >= g_crt_bound_lo THEN
+        IF (v2 OR v3) AND g_parse_flag = 1 AND g_wx_c(i4) <= cursor_hit_x AND g_wx_c(i4) + 17 >= cursor_hit_x AND g_wy_c(j4) <= cursor_hit_y AND g_wy_c(j4) + 17 >= cursor_hit_y THEN
             s3$ = g_invbox$(i4, j4)
             GOTO take_found
         END IF
@@ -1147,8 +1147,8 @@ GOTO menu_loop
 ' === 0x12B62: nothing under cursor on map ===
 map_nothing:
 GOSUB print_hint_line
-IF g_wx_a(1) > g_crt_bound_lo2 THEN PRINT "Can't be used from there.";
-IF g_wx_a(1) <= g_crt_bound_lo2 THEN PRINT "Not usable.";
+IF g_wx_a(1) > cursor_hit_x THEN PRINT "Can't be used from there.";
+IF g_wx_a(1) <= cursor_hit_x THEN PRINT "Not usable.";
 PUT (g_cell_scr_x(17), g_cell_scr_y(17)), g_screen_tiles(1, 17), PSET
 BEEP
 update_clock_line
@@ -1173,18 +1173,18 @@ NEXT jj
 IF g_gm_equip$(3, 3) = "JACK.ITM" THEN g_gm_ac = g_gm_ac + 10
 IF g_losi_equip$(3, 3) = "JACK.ITM" THEN g_losi_ac = g_losi_ac + 10
 RESTORE 75
-g_gm_attack = g_gm_str
-g_losi_attack = g_losi_str
+attack_gm = g_gm_str
+attack_losi = g_losi_str
 FOR i = 1 TO 200
     READ r$
     READ vv
     IF r$ = "ENDLIST" THEN GOTO armor_list_done
-    IF g_gm_equip$(1, 2) = r$ + ".ITM" THEN g_gm_attack = g_gm_attack + vv
-    IF g_losi_equip$(1, 2) = r$ + ".ITM" THEN g_losi_attack = g_losi_attack + vv
+    IF g_gm_equip$(1, 2) = r$ + ".ITM" THEN attack_gm = attack_gm + vv
+    IF g_losi_equip$(1, 2) = r$ + ".ITM" THEN attack_losi = attack_losi + vv
 NEXT i
 armor_list_done:
-IF g_gm_equip$(1, 1) = "FUNNY.ITM" THEN g_gm_attack = g_gm_attack + 10
-IF g_losi_equip$(1, 1) = "FUNNY.ITM" THEN g_losi_attack = g_losi_attack + 10
+IF g_gm_equip$(1, 1) = "FUNNY.ITM" THEN attack_gm = attack_gm + 10
+IF g_losi_equip$(1, 1) = "FUNNY.ITM" THEN attack_losi = attack_losi + 10
 IF g_parse_flag = 1 THEN
     scan_map_cells
     g_parse_flag = 0
@@ -1201,20 +1201,20 @@ FOR ii = g_wx_b(1) - 5 TO g_wx_b(4) + 5 STEP 16
         PUT (ii, jj), g_tiles_3(1, INT(RND(1) * 3)), PSET
     NEXT jj
 NEXT ii
-IF g_losi_hp >= &H28 THEN g_losi_face = 1
-IF g_losi_hp < &H28 THEN g_losi_face = 3
-IF g_losi_hp < &H19 THEN g_losi_face = 4
-IF g_losi_hp < &HF THEN g_losi_face = 5
-IF g_losi_hp <= 0 THEN g_losi_face = 6
+IF g_losi_hp >= &H28 THEN losi_face = 1
+IF g_losi_hp < &H28 THEN losi_face = 3
+IF g_losi_hp < &H19 THEN losi_face = 4
+IF g_losi_hp < &HF THEN losi_face = 5
+IF g_losi_hp <= 0 THEN losi_face = 6
 shift_text_block_back
 LINE (237, g_work_buf_3d2)-(294, g_work_buf_3d2 + 62), 111, B
 LINE (236, g_work_buf_3d2 - 1)-(295, g_work_buf_3d2 + 63), 109, B
 LINE (235, g_work_buf_3d2 - 2)-(296, g_work_buf_3d2 + 64), 111, B
-IF g_gm_hp >= &H28 THEN g_gm_face = 1
-IF g_gm_hp < &H28 THEN g_gm_face = 3
-IF g_gm_hp < &H19 THEN g_gm_face = 4
-IF g_gm_hp < &HF THEN g_gm_face = 5
-IF g_gm_hp <= 0 THEN g_gm_face = 6
+IF g_gm_hp >= &H28 THEN gm_face = 1
+IF g_gm_hp < &H28 THEN gm_face = 3
+IF g_gm_hp < &H19 THEN gm_face = 4
+IF g_gm_hp < &HF THEN gm_face = 5
+IF g_gm_hp <= 0 THEN gm_face = 6
 shift_text_block_fwd
 LINE (237, g_work_buf_3d2)-(294, g_work_buf_3d2 + 62), 111, B
 LINE (236, g_work_buf_3d2 - 1)-(295, g_work_buf_3d2 + 63), 109, B

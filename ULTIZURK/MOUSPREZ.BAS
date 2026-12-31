@@ -13,7 +13,7 @@ DECLARE SUB draw_map_view ()
 ' --- arrays (declared in GAME) ---
 COMMON SHARED g_tile()               ' DGROUP:0050 - tile (2D)
 COMMON SHARED g_map()                ' DGROUP:007E - cell map 12x12
-COMMON SHARED g_marker_buf()         ' DGROUP:00DA - cursor buffer (0..256)
+COMMON SHARED marker_buf()         ' DGROUP:00DA - cursor buffer (0..256)
 COMMON SHARED g_cell_x()             ' DGROUP:0108 - screen X of cell
 COMMON SHARED g_cell_y()             ' DGROUP:0136 - screen Y of cell
 COMMON SHARED g_tilemap()            ' DGROUP:036E - tileset tile table
@@ -25,11 +25,11 @@ COMMON SHARED g_view_base2&          ' DGROUP:0B82
 COMMON SHARED g_view_stride&         ' DGROUP:0B8E
 
 ' --- scalars ---
-COMMON SHARED g_crt_bound_lo         ' DGROUP:039C
-COMMON SHARED g_crt_bound_lo2        ' DGROUP:039E
-COMMON SHARED g_crt_src_lo           ' DGROUP:03A0
-COMMON SHARED g_crt_src_lo2          ' DGROUP:03A2
-COMMON SHARED g_window_state         ' DGROUP:0B96 - cell code under cursor
+COMMON SHARED cursor_hit_y         ' DGROUP:039C
+COMMON SHARED cursor_hit_x        ' DGROUP:039E
+COMMON SHARED cursor_y           ' DGROUP:03A0
+COMMON SHARED cursor_x          ' DGROUP:03A2
+COMMON SHARED view_cell_code         ' DGROUP:0B96 - cell code under cursor
 COMMON SHARED g_map_w                ' DGROUP:0BA0
 COMMON SHARED g_map_h                ' DGROUP:0BA2
 COMMON SHARED g_marker_frame_x       ' DGROUP:0BA4
@@ -40,9 +40,9 @@ COMMON SHARED g_marker_code0         ' DGROUP:0BAC - cursor frame corners
 COMMON SHARED g_marker_code1         ' DGROUP:0BAE
 COMMON SHARED g_marker_code2         ' DGROUP:0BB0
 COMMON SHARED g_marker_code3         ' DGROUP:0BB2
-COMMON SHARED g_tileset              ' DGROUP:0BB4
-COMMON SHARED g_cursor_shape         ' DGROUP:0BCC - direction 1..8
-COMMON SHARED g_step_variant         ' DGROUP:0BCE - marker variant 1..4
+COMMON SHARED player_frame              ' DGROUP:0BB4
+COMMON SHARED cursor_shape         ' DGROUP:0BCC - direction 1..8
+COMMON SHARED step_tile_group         ' DGROUP:0BCE - marker variant 1..4
 COMMON SHARED g_view_center_x        ' DGROUP:0BDA
 COMMON SHARED g_view_center_y        ' DGROUP:0BDC
 COMMON SHARED g_view_target_x        ' DGROUP:0BDE
@@ -51,15 +51,15 @@ COMMON SHARED g_view_cell_x          ' DGROUP:0BE6
 COMMON SHARED g_view_cell_y          ' DGROUP:0BE8
 COMMON SHARED g_view_cell_src_x      ' DGROUP:0BEA
 COMMON SHARED g_view_cell_src_y      ' DGROUP:0BEC
-COMMON SHARED g_map_view_mode        ' DGROUP:0C0E
-COMMON SHARED g_tileset_cnt1         ' DGROUP:0C10 - tile group counters
-COMMON SHARED g_tileset_cnt2         ' DGROUP:0C12
-COMMON SHARED g_tileset_cnt3         ' DGROUP:0C14
-COMMON SHARED g_tileset_cnt4         ' DGROUP:0C16
+COMMON SHARED raft_view        ' DGROUP:0C0E
+COMMON SHARED player_frame_group         ' DGROUP:0C10 - tile group counters
+COMMON SHARED player_frame_group         ' DGROUP:0C12
+COMMON SHARED player_frame_group         ' DGROUP:0C14
+COMMON SHARED player_frame_group         ' DGROUP:0C16
 
 ' --- DATA: cell codes the cursor works on ---
-' 70..77 - list for g_map_view_mode = 0 (terminated by zero),
-' 78..80 - list for g_map_view_mode = 1.
+' 70..77 - list for raft_view = 0 (terminated by zero),
+' 78..80 - list for raft_view = 1.
 70 DATA 401,1,2,3,4,5,9,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29
 71 DATA 30,31,32,33,34,35,36,37,38,39,40,45,46,47,48,73,74,75,76,77,78,79
 72 DATA 96,97,98,108,109,110,112,113,120,121,122,123,339,263,283,293
@@ -75,11 +75,11 @@ COMMON SHARED g_tileset_cnt4         ' DGROUP:0C16
 SUB mouse_step
 ' BC assigns local slots on first mention:
 ' x -> [bp-0x16], y -> -0x18, found -> -0x1a, i -> -0x1c, j -> -0x1e.
-g_crt_bound_lo2 = g_crt_src_lo2 + 8
-g_crt_bound_lo = g_crt_src_lo + 8
+cursor_hit_x = cursor_x + 8
+cursor_hit_y = cursor_y + 8
 
 ' ================= direction 1: right =================
-IF g_cursor_shape = 1 THEN
+IF cursor_shape = 1 THEN
     x = 7
     y = 6
     GOSUB wait_cell_event
@@ -108,14 +108,14 @@ IF g_cursor_shape = 1 THEN
     g_marker_code3 = &H68
     g_marker_frame_x = g_view_target_x - 1
     g_marker_frame_y = g_view_target_y
-    g_step_variant = 1
-    g_cursor_shape = 1
+    step_tile_group = 1
+    cursor_shape = 1
     GOSUB redraw_window
     GOTO mp_done
 END IF
 
 ' ================= direction 2: left =================
-IF g_cursor_shape = 2 THEN
+IF cursor_shape = 2 THEN
     x = 5
     y = 6
     GOSUB wait_cell_event
@@ -144,14 +144,14 @@ IF g_cursor_shape = 2 THEN
     g_marker_code3 = &H68
     g_marker_frame_x = g_view_target_x + 1
     g_marker_frame_y = g_view_target_y
-    g_step_variant = 2
-    g_cursor_shape = 2
+    step_tile_group = 2
+    cursor_shape = 2
     GOSUB redraw_window
     GOTO mp_done
 END IF
 
 ' ================= direction 3: up =================
-IF g_cursor_shape = 3 THEN
+IF cursor_shape = 3 THEN
     x = 6
     y = 5
     GOSUB wait_cell_event
@@ -180,14 +180,14 @@ IF g_cursor_shape = 3 THEN
     g_marker_code3 = &H58
     g_marker_frame_x = g_view_target_x
     g_marker_frame_y = g_view_target_y + 1
-    g_step_variant = 3
-    g_cursor_shape = 3
+    step_tile_group = 3
+    cursor_shape = 3
     GOSUB redraw_window
     GOTO mp_done
 END IF
 
 ' ================= direction 4: down =================
-IF g_cursor_shape = 4 THEN
+IF cursor_shape = 4 THEN
     x = 6
     y = 7
     GOSUB wait_cell_event
@@ -216,13 +216,13 @@ IF g_cursor_shape = 4 THEN
     g_marker_code3 = &H78
     g_marker_frame_x = g_view_target_x
     g_marker_frame_y = g_view_target_y - 1
-    g_step_variant = 4
-    g_cursor_shape = 4
+    step_tile_group = 4
+    cursor_shape = 4
     GOSUB redraw_window
 END IF
 
 ' ================= direction 5: up-left =================
-IF g_cursor_shape = 5 THEN
+IF cursor_shape = 5 THEN
     x = 5
     y = 5
     GOSUB wait_cell_event
@@ -264,14 +264,14 @@ IF g_cursor_shape = 5 THEN
     g_marker_code3 = &H58
     g_marker_frame_x = g_view_target_x + 1
     g_marker_frame_y = g_view_target_y + 1
-    g_step_variant = 3
-    g_cursor_shape = 5
+    step_tile_group = 3
+    cursor_shape = 5
     GOSUB redraw_window
     GOTO mp_done
 END IF
 
 ' ================= direction 6: up-right =================
-IF g_cursor_shape = 6 THEN
+IF cursor_shape = 6 THEN
     x = 7
     y = 5
     GOSUB wait_cell_event
@@ -313,14 +313,14 @@ IF g_cursor_shape = 6 THEN
     g_marker_code3 = &H58
     g_marker_frame_x = g_view_target_x - 1
     g_marker_frame_y = g_view_target_y + 1
-    g_step_variant = 3
-    g_cursor_shape = 6
+    step_tile_group = 3
+    cursor_shape = 6
     GOSUB redraw_window
     GOTO mp_done
 END IF
 
 ' ================= direction 7: down-left =================
-IF g_cursor_shape = 7 THEN
+IF cursor_shape = 7 THEN
     x = 5
     y = 7
     GOSUB wait_cell_event
@@ -362,14 +362,14 @@ IF g_cursor_shape = 7 THEN
     g_marker_code3 = &H78
     g_marker_frame_x = g_view_target_x + 1
     g_marker_frame_y = g_view_target_y - 1
-    g_step_variant = 4
-    g_cursor_shape = 7
+    step_tile_group = 4
+    cursor_shape = 7
     GOSUB redraw_window
     GOTO mp_done
 END IF
 
 ' ================= direction 8: down-right =================
-IF g_cursor_shape = 8 THEN
+IF cursor_shape = 8 THEN
     x = 7
     y = 7
     GOSUB wait_cell_event
@@ -411,8 +411,8 @@ IF g_cursor_shape = 8 THEN
     g_marker_code3 = &H78
     g_marker_frame_x = g_view_target_x - 1
     g_marker_frame_y = g_view_target_y - 1
-    g_step_variant = 4
-    g_cursor_shape = 8
+    step_tile_group = 4
+    cursor_shape = 8
     GOSUB redraw_window
     GOTO mp_done
 END IF
@@ -420,15 +420,15 @@ GOTO mp_done
 
 ' ================= wait for event on map cell =================
 wait_cell_event:
-IF g_map_view_mode = 0 THEN RESTORE 70
-IF g_map_view_mode = 1 THEN RESTORE 78
+IF raft_view = 0 THEN RESTORE 70
+IF raft_view = 1 THEN RESTORE 78
 FOR n = 1 TO 999
     READ v
     IF v = 0 THEN
         found = 0
         RETURN
     END IF
-    IF g_map(x, y) = v AND g_map_view_mode = 1 THEN
+    IF g_map(x, y) = v AND raft_view = 1 THEN
         xx& = g_view_target_x
         yy& = g_view_target_y
         p& = (yy& - 1) * 1024 + xx&
@@ -450,9 +450,9 @@ RETURN
 
 ' ================= redraw map window =================
 redraw_window:
-IF g_map_view_mode = 1 THEN GOTO redraw_mode1
+IF raft_view = 1 THEN GOTO redraw_mode1
 IF g_view_cell_x = g_view_target_x AND g_view_cell_y = g_view_target_y THEN
-    PUT (g_cell_x(g_view_cell_src_x), g_cell_y(g_view_cell_src_y)), g_tile(1, g_window_state), PSET
+    PUT (g_cell_x(g_view_cell_src_x), g_cell_y(g_view_cell_src_y)), g_tile(1, view_cell_code), PSET
 END IF
 draw_map_view
 GOSUB rebuild_marker_buffer
@@ -472,15 +472,15 @@ RETURN
 
 ' ================= cursor marker: buffer and drawing =================
 rebuild_marker_buffer:
-ON g_step_variant GOSUB tileset_group1, tileset_group2, tileset_group3, tileset_group4
+ON step_tile_group GOSUB tileset_group1, tileset_group2, tileset_group3, tileset_group4
 k = 0
 FOR my = g_marker_code2 TO g_marker_code3
     FOR mx = g_marker_code0 TO g_marker_code1
         k = k + 1
-        IF g_tilemap(k, g_tileset) = &H53 THEN
-            g_marker_buf(k) = POINT(mx, my)
+        IF g_tilemap(k, player_frame) = &H53 THEN
+            marker_buf(k) = POINT(mx, my)
         ELSE
-            g_marker_buf(k) = g_tilemap(k, g_tileset)
+            marker_buf(k) = g_tilemap(k, player_frame)
         END IF
     NEXT mx
 NEXT my
@@ -488,10 +488,10 @@ k = 0
 FOR my = &H59 TO &H68
     FOR mx = &H59 TO &H68
         k = k + 1
-        IF g_tilemap(k, g_tileset) = &H53 THEN
-            PSET (mx, my), g_marker_buf(k)
+        IF g_tilemap(k, player_frame) = &H53 THEN
+            PSET (mx, my), marker_buf(k)
         ELSE
-            PSET (mx, my), g_tilemap(k, g_tileset)
+            PSET (mx, my), g_tilemap(k, player_frame)
         END IF
     NEXT mx
 NEXT my
@@ -499,27 +499,27 @@ RETURN
 
 ' ================= cursor tile subgroups (1..4) =================
 tileset_group1:
-g_tileset_cnt1 = g_tileset_cnt1 + 1
-IF g_tileset_cnt1 = 5 THEN g_tileset_cnt1 = 1
-g_tileset = g_tileset_cnt1
+player_frame_group = player_frame_group + 1
+IF player_frame_group = 5 THEN player_frame_group = 1
+player_frame = player_frame_group
 RETURN
 
 tileset_group2:
-g_tileset_cnt2 = g_tileset_cnt2 + 1
-IF g_tileset_cnt2 = 9 THEN g_tileset_cnt2 = 5
-g_tileset = g_tileset_cnt2
+player_frame_group = player_frame_group + 1
+IF player_frame_group = 9 THEN player_frame_group = 5
+player_frame = player_frame_group
 RETURN
 
 tileset_group3:
-g_tileset_cnt3 = g_tileset_cnt3 + 1
-IF g_tileset_cnt3 = 13 THEN g_tileset_cnt3 = 9
-g_tileset = g_tileset_cnt3
+player_frame_group = player_frame_group + 1
+IF player_frame_group = 13 THEN player_frame_group = 9
+player_frame = player_frame_group
 RETURN
 
 tileset_group4:
-g_tileset_cnt4 = g_tileset_cnt4 + 1
-IF g_tileset_cnt4 = 17 THEN g_tileset_cnt4 = 13
-g_tileset = g_tileset_cnt4
+player_frame_group = player_frame_group + 1
+IF player_frame_group = 17 THEN player_frame_group = 13
+player_frame = player_frame_group
 RETURN
 
 ' ================= view mode 1: target mark =================
@@ -530,35 +530,35 @@ g_view_stride& = g_view_base& + (g_view_base2& - 1) * 1024
 cell_mark = 9
 PUT #1, p&, w
 PUT #1, g_view_stride&, cell_mark
-IF g_cursor_shape = 1 THEN
+IF cursor_shape = 1 THEN
     fx = 5
     fy = 6
 END IF
-IF g_cursor_shape = 2 THEN
+IF cursor_shape = 2 THEN
     fx = 7
     fy = 6
 END IF
-IF g_cursor_shape = 3 THEN
+IF cursor_shape = 3 THEN
     fx = 6
     fy = 7
 END IF
-IF g_cursor_shape = 4 THEN
+IF cursor_shape = 4 THEN
     fx = 6
     fy = 5
 END IF
-IF g_cursor_shape = 5 THEN
+IF cursor_shape = 5 THEN
     fx = 7
     fy = 7
 END IF
-IF g_cursor_shape = 6 THEN
+IF cursor_shape = 6 THEN
     fx = 5
     fy = 7
 END IF
-IF g_cursor_shape = 7 THEN
+IF cursor_shape = 7 THEN
     fx = 7
     fy = 5
 END IF
-IF g_cursor_shape = 8 THEN
+IF cursor_shape = 8 THEN
     fx = 5
     fy = 5
 END IF

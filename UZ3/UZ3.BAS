@@ -274,9 +274,9 @@ DEF SEG
 k = k + 1
 IF k = 1 OR k = 5 OR k = 10 OR k = 15 THEN
 PLAY "T200 ML O0"
-FOR t! = 1 TO 15
+FOR step_t = 1 TO 15
 PLAY "O0D32O2D32"
-NEXT t!
+NEXT step_t
 END IF
 NEXT v!
 END SUB

@@ -23,18 +23,18 @@ DECLARE SUB text_block_mode3 (a, b, c, d)
 ' --- arrays (declared in GAME) ---
 COMMON SHARED g_tile()               ' DGROUP:0050 - tiles 130x480 (2D)
 COMMON SHARED g_map()                ' DGROUP:007E - map 12x12 (2D)
-COMMON SHARED g_marker_buf()         ' DGROUP:00DA - marker buffer (1D)
+COMMON SHARED marker_buf()         ' DGROUP:00DA - marker buffer (1D)
 COMMON SHARED g_cell_x()             ' DGROUP:0108 - screen X of cell 11x11
 COMMON SHARED g_cell_y()             ' DGROUP:0136 - screen Y of cell 11x11
 COMMON SHARED g_tilemap()            ' DGROUP:036E - tileset tile table (2D)
 COMMON SHARED g_move_tiles()         ' DGROUP:03D8 - movement frames for 4 directions (2D)
-COMMON SHARED g_mon_x()              ' DGROUP:05AC - screen X of monster p
-COMMON SHARED g_mon_y()              ' DGROUP:05DA - screen Y of monster p
+COMMON SHARED world_x()              ' DGROUP:05AC - screen X of monster p
+COMMON SHARED world_y()              ' DGROUP:05DA - screen Y of monster p
 COMMON SHARED g_mon_hp()             ' DGROUP:0608 - HP of monster p
 COMMON SHARED g_mon_kind()           ' DGROUP:0636 - kind of monster p
 COMMON SHARED g_mon_dmg()            ' DGROUP:0664 - damage of monster p
-COMMON SHARED g_strip_a()            ' DGROUP:06C0 - byte strip (256)
-COMMON SHARED g_strip_b()            ' DGROUP:06EE - byte strip (256)
+COMMON SHARED strip_buf_a()            ' DGROUP:06C0 - byte strip (256)
+COMMON SHARED strip_buf_b()            ' DGROUP:06EE - byte strip (256)
 COMMON SHARED g_screen_tiles()       ' DGROUP:09A0 - PUT buffer (2D)
 COMMON SHARED g_cell_scr_x()         ' DGROUP:09CE - screen X of cell (1D)
 COMMON SHARED g_cell_scr_y()         ' DGROUP:09FC - screen Y of cell (1D)
@@ -46,34 +46,34 @@ COMMON SHARED g_strike_x!            ' DGROUP:0406 - current X of projectile (SI
 COMMON SHARED g_strike_y!            ' DGROUP:040A - current Y of projectile (SINGLE)
 
 ' --- scalars ---
-COMMON SHARED g_crt_bound_lo         ' DGROUP:039C
-COMMON SHARED g_crt_bound_lo2        ' DGROUP:039E
-COMMON SHARED g_crt_src_lo           ' DGROUP:03A0
-COMMON SHARED g_crt_src_lo2          ' DGROUP:03A2
-COMMON SHARED g_window_state         ' DGROUP:0B96
-COMMON SHARED g_tileset              ' DGROUP:0BB4
+COMMON SHARED cursor_hit_y         ' DGROUP:039C
+COMMON SHARED cursor_hit_x        ' DGROUP:039E
+COMMON SHARED cursor_y           ' DGROUP:03A0
+COMMON SHARED cursor_x          ' DGROUP:03A2
+COMMON SHARED view_cell_code         ' DGROUP:0B96
+COMMON SHARED player_frame              ' DGROUP:0BB4
 COMMON SHARED g_monsters_frozen      ' DGROUP:0BBE
-COMMON SHARED g_cursor_shape         ' DGROUP:0BCC
+COMMON SHARED cursor_shape         ' DGROUP:0BCC
 COMMON SHARED g_view_center_x        ' DGROUP:0BDA
 COMMON SHARED g_view_center_y        ' DGROUP:0BDC
 COMMON SHARED g_view_cell_src_x      ' DGROUP:0BEA
 COMMON SHARED g_view_cell_src_y      ' DGROUP:0BEC
-COMMON SHARED g_move_step_tile       ' DGROUP:0BF6
+COMMON SHARED step_frame_tile       ' DGROUP:0BF6
 COMMON SHARED g_win_copy_index       ' DGROUP:0C00
-COMMON SHARED g_gm_attack            ' DGROUP:0C02
-COMMON SHARED g_losi_attack          ' DGROUP:0C04
+COMMON SHARED attack_gm            ' DGROUP:0C02
+COMMON SHARED attack_losi          ' DGROUP:0C04
 COMMON SHARED g_monsters_active      ' DGROUP:0C08
 COMMON SHARED g_const_401            ' DGROUP:0C1C
 COMMON SHARED g_gm_mana              ' DGROUP:0C34 - "mana" (5 per spell)
 COMMON SHARED g_gm_kills             ' DGROUP:0C36
-COMMON SHARED g_gm_face              ' DGROUP:0C38 - panel state code
+COMMON SHARED gm_face              ' DGROUP:0C38 - panel state code
 COMMON SHARED g_losi_mana            ' DGROUP:0C42 - second counter (5 per spell)
 COMMON SHARED g_losi_kills           ' DGROUP:0C44
-COMMON SHARED g_losi_face            ' DGROUP:0C46 - dialog state
+COMMON SHARED losi_face            ' DGROUP:0C46 - dialog state
 COMMON SHARED g_gm_mana_max          ' DGROUP:0C4C - counter limit
 COMMON SHARED g_shot_frame           ' DGROUP:0C58
 COMMON SHARED g_write_seg_selector   ' DGROUP:39D5 - segment for es in PEEK/POKE
-COMMON SHARED g_walk_cells$          ' DGROUP:0A86 - list of cell codes (string)
+COMMON SHARED kWalkCells          ' DGROUP:0A86 - list of cell codes (string)
 
 ' ============================================================ attack_main
 ' Body blGUYATT_attack_main (0x15F19..0x178DB, 6594 B, 1984 instructions).
@@ -90,7 +90,7 @@ IF g_monsters_active = 0 THEN
     PUT (g_cell_scr_x(8), g_cell_scr_y(8)), g_screen_tiles(1, 8), PSET
     GOTO done
 END IF
-g_cursor_shape = 10
+cursor_shape = 10
 s$ = g_gm_equip$(1, 2)
 s$ = LEFT$(s$, LEN(s$) - 4)
 t$ = s$
@@ -99,9 +99,9 @@ IF s$ = "BOOMA1" OR s$ = "BOOMA2" OR s$ = "BOOMA3" OR s$ = "STAR1" OR s$ = "STAR
     x2 = 11
     y1 = 1
     y2 = 11
-    rng = 2
+    attack_range = 2
 ELSE
-    rng = 1
+    attack_range = 1
     x1 = 5
     x2 = 7
     y1 = 5
@@ -110,13 +110,13 @@ END IF
 
 ' --- select cell under cursor ---
 DO
-    text_block_mode3 g_crt_src_lo, g_crt_src_lo2, click_x, click_y
-    g_crt_bound_lo2 = g_crt_src_lo2 + 8
-    g_crt_bound_lo = g_crt_src_lo + 8
+    text_block_mode3 cursor_y, cursor_x, click_x, click_y
+    cursor_hit_x = cursor_x + 8
+    cursor_hit_y = cursor_y + 8
     clear_window_clock
     FOR y = y1 TO y2
         FOR x = x1 TO x2
-            IF (click_x OR click_y) AND g_cell_scr_x(x) <= g_crt_bound_lo2 AND g_cell_scr_x(x) + 15 >= g_crt_bound_lo2 AND g_cell_scr_y(y) <= g_crt_bound_lo AND g_cell_scr_y(y) + 15 >= g_crt_bound_lo THEN GOTO cell_found
+            IF (click_x OR click_y) AND g_cell_scr_x(x) <= cursor_hit_x AND g_cell_scr_x(x) + 15 >= cursor_hit_x AND g_cell_scr_y(y) <= cursor_hit_y AND g_cell_scr_y(y) + 15 >= cursor_hit_y THEN GOTO cell_found
         NEXT x
     NEXT y
     IF (click_x OR click_y) THEN
@@ -132,8 +132,8 @@ LOOP
 cell_found:
 FOR p = 1 TO 7
     IF g_mon_kind(p) <> 0 THEN
-        xx = g_mon_x(p) - g_view_center_x + 1
-        yy = g_mon_y(p) - g_view_center_y + 1
+        xx = world_x(p) - g_view_center_x + 1
+        yy = world_y(p) - g_view_center_y + 1
         IF xx = x AND yy = y THEN GOTO hit_found
     END IF
 NEXT p
@@ -146,7 +146,7 @@ show_hint_line
 GOTO done
 
 hit_found:
-IF rng = 1 THEN GOTO do_damage
+IF attack_range = 1 THEN GOTO do_damage
 IF t$ = "STAR1" OR t$ = "STAR2" OR t$ = "STAR3" THEN
     FOR i = 1 TO 7
         LINE (g_cell_x(6) + 8, g_cell_y(6) + 8)-(g_cell_x(xx) + 8, g_cell_y(yy) + 8), INT(RND(1) * 255)
@@ -197,17 +197,17 @@ END IF
 dy! = (py2! - py1!) / ABS(span!)
 dx! = (px2! - px1!) / ABS(span!)
 g_shot_frame = 0
-FOR t! = 0 TO span! STEP 5
+FOR step_t = 0 TO span! STEP 5
     g_shot_frame = g_shot_frame + 1
     IF g_shot_frame > 4 THEN g_shot_frame = 1
-    g_strike_x! = INT(t! * dx!) + px1!
-    g_strike_y! = INT(t! * dy!) + py1!
-    t0! = t!
+    g_strike_x! = INT(step_t * dx!) + px1!
+    g_strike_y! = INT(step_t * dy!) + py1!
+    t0! = step_t
     FOR gy = 1 TO 11
         FOR gx = 1 TO 11
             m = g_map(gx, gy)
             IF g_strike_x! >= g_cell_x(gx) AND g_strike_x! <= g_cell_x(gx) + 15 AND g_strike_y! >= g_cell_y(gy) AND g_strike_y! <= g_cell_y(gy) + 15 THEN
-                IF INSTR(g_walk_cells$, STR$(m) + " ") = 0 THEN
+                IF INSTR(kWalkCells, STR$(m) + " ") = 0 THEN
                     IF (m <= 40 OR m >= 49) AND (m <= 50 OR m >= 55) AND (m <= 60 OR m >= 73) AND (m <= 80 OR m >= 93) AND (m <= 400 OR gx <> xx OR gy <> yy) THEN
                         SOUND 200, .5
                         SOUND 50, .5
@@ -222,7 +222,7 @@ FOR t! = 0 TO span! STEP 5
         NEXT gx
     NEXT gy
     build_sprite_frames
-NEXT t!
+NEXT step_t
 
 do_damage:
 IF t$ = "LIGHTEN" OR t$ = "TUNING" THEN GOTO apply_hp
@@ -242,7 +242,7 @@ FOR ia = 1 TO 2
 NEXT ia
 apply_hp:
 IF t$ = "ICECUBE" OR t$ = "LIGHTEN" OR t$ = "TUNING" OR t$ = "DEATH" THEN GOTO crit_checks
-g_mon_hp(p) = g_mon_hp(p) - INT(RND(1) * g_gm_attack + 1)
+g_mon_hp(p) = g_mon_hp(p) - INT(RND(1) * attack_gm + 1)
 crit_checks:
 IF t$ = "PIKE1" AND g_mon_kind(p) = 7 THEN
     g_mon_hp(p) = g_mon_hp(p) - INT(RND(1) * 50 + 1)
@@ -411,14 +411,14 @@ END IF
 PUT (g_cell_x(xx), g_cell_y(yy)), g_tile(1, g_map(xx, yy)), PSET
 IF t$ = "ICECUBE" OR t$ = "LIGHTEN" OR t$ = "TUNING" OR t$ = "DEATH" OR t$ = "STAR1" OR t$ = "STAR2" OR t$ = "STAR3" OR t$ = "SUNFIRE" THEN GOTO after_retreat
 no_hit:
-IF rng = 2 THEN
-    FOR t! = t0! TO 0 STEP -3
+IF attack_range = 2 THEN
+    FOR step_t = t0! TO 0 STEP -3
         g_shot_frame = g_shot_frame + 1
         IF g_shot_frame > 4 THEN g_shot_frame = 1
-        g_strike_x! = INT(t! * dx!) + px1!
-        g_strike_y! = INT(t! * dy!) + py1!
+        g_strike_x! = INT(step_t * dx!) + px1!
+        g_strike_y! = INT(step_t * dy!) + py1!
         build_sprite_frames
-    NEXT t!
+    NEXT step_t
 END IF
 after_retreat:
 update_clock_line
@@ -433,11 +433,11 @@ n = 0
 FOR ry = 89 TO 104
     FOR rx = 89 TO 104
         n = n + 1
-        IF g_tilemap(n, g_tileset) = &H53 THEN
-            g_marker_buf(n) = POINT(rx, ry)
+        IF g_tilemap(n, player_frame) = &H53 THEN
+            marker_buf(n) = POINT(rx, ry)
         ELSE
-            pv = g_tilemap(n, g_tileset)
-            g_marker_buf(n) = pv
+            pv = g_tilemap(n, player_frame)
+            marker_buf(n) = pv
         END IF
     NEXT rx
 NEXT ry
@@ -445,10 +445,10 @@ n = 0
 FOR ry = 89 TO 104
     FOR rx = 89 TO 104
         n = n + 1
-        IF g_tilemap(n, g_tileset) = &H53 THEN
-            PSET (rx, ry), g_marker_buf(n)
+        IF g_tilemap(n, player_frame) = &H53 THEN
+            PSET (rx, ry), marker_buf(n)
         ELSE
-            PSET (rx, ry), g_tilemap(n, g_tileset)
+            PSET (rx, ry), g_tilemap(n, player_frame)
         END IF
     NEXT rx
 NEXT ry
@@ -458,18 +458,18 @@ RETURN
 monster_dead:
 g_gm_kills = g_gm_kills + 1
 IF g_gm_kills > 32000 THEN g_gm_kills = 32000
-xx& = g_mon_x(p)
-yy& = g_mon_y(p)
+xx& = world_x(p)
+yy& = world_y(p)
 p& = xx& + (yy& - 1) * 1024
 GET #5, p&, w
 PUT #1, p&, w
-IF g_mon_x(p) > g_view_center_x - 1 AND g_mon_x(p) < g_view_center_x + 11 AND g_mon_y(p) > g_view_center_y - 1 AND g_mon_y(p) < g_view_center_y + 11 THEN
+IF world_x(p) > g_view_center_x - 1 AND world_x(p) < g_view_center_x + 11 AND world_y(p) > g_view_center_y - 1 AND world_y(p) < g_view_center_y + 11 THEN
     g_map(xx, yy) = w
     PUT (g_cell_x(xx), g_cell_y(yy)), g_tile(1, w), PSET
 END IF
 g_mon_kind(p) = 0
-g_mon_x(p) = 0
-g_mon_y(p) = 0
+world_x(p) = 0
+world_y(p) = 0
 g_mon_hp(p) = 0
 n = 0
 FOR ja = 1 TO 7
@@ -478,8 +478,8 @@ NEXT ja
 IF n = 0 THEN
     g_monsters_active = 0
     FOR ic = 1 TO 7
-        g_mon_x(ic) = 0
-        g_mon_y(ic) = 0
+        world_x(ic) = 0
+        world_y(ic) = 0
         g_mon_hp(ic) = 0
         g_mon_kind(ic) = 0
         g_mon_dmg(ic) = 0
@@ -494,13 +494,13 @@ IF n = 0 THEN
 ELSE
     GOTO done
 END IF
-IF g_gm_face = 8 THEN
-    g_gm_face = 1
+IF gm_face = 8 THEN
+    gm_face = 1
     CLOSE #2
     shift_text_block_fwd
 END IF
-IF g_losi_face = 8 THEN
-    g_losi_face = 1
+IF losi_face = 8 THEN
+    losi_face = 1
     CLOSE #2
     shift_text_block_back
 END IF
@@ -512,93 +512,93 @@ END SUB
 ' Body blGUYATT_shift_region_melee (0x17D39..0x18C04, 3799 B, 1177 instructions).
 ' Frame 0x42 (33 slots), 1 string local (w$).
 SUB shift_region_melee
-save_step = g_move_step_tile
+save_step = step_frame_tile
 FOR n = 1 TO 5
     d = INT(RND(1) * 8 + 1)
     IF d = 1 THEN
         tx = g_view_cell_src_x + 1
         ty = g_view_cell_src_y
-        g_move_step_tile = 1
+        step_frame_tile = 1
     END IF
     IF d = 2 THEN
         tx = g_view_cell_src_x - 1
         ty = g_view_cell_src_y
-        g_move_step_tile = 5
+        step_frame_tile = 5
     END IF
     IF d = 3 THEN
         tx = g_view_cell_src_x
         ty = g_view_cell_src_y - 1
-        g_move_step_tile = 13
+        step_frame_tile = 13
     END IF
     IF d = 4 THEN
         tx = g_view_cell_src_x
         ty = g_view_cell_src_y + 1
-        g_move_step_tile = 9
+        step_frame_tile = 9
     END IF
     IF d = 5 THEN
         tx = g_view_cell_src_x - 1
         ty = g_view_cell_src_y - 1
-        g_move_step_tile = 13
+        step_frame_tile = 13
     END IF
     IF d = 6 THEN
         tx = g_view_cell_src_x + 1
         ty = g_view_cell_src_y - 1
-        g_move_step_tile = 13
+        step_frame_tile = 13
     END IF
     IF d = 7 THEN
         tx = g_view_cell_src_x - 1
         ty = g_view_cell_src_y + 1
-        g_move_step_tile = 9
+        step_frame_tile = 9
     END IF
     IF d = 8 THEN
         tx = g_view_cell_src_x + 1
         ty = g_view_cell_src_y + 1
-        g_move_step_tile = 9
+        step_frame_tile = 9
     END IF
     FOR p = 1 TO 7
         IF g_mon_kind(p) <> 0 THEN
-            x = g_mon_x(p) - g_view_center_x + 1
-            y = g_mon_y(p) - g_view_center_y + 1
+            x = world_x(p) - g_view_center_x + 1
+            y = world_y(p) - g_view_center_y + 1
             IF x = tx AND y = ty THEN GOTO melee_found
         END IF
     NEXT p
 NEXT n
-g_move_step_tile = save_step
+step_frame_tile = save_step
 GOTO done2
 
 melee_found:
 FOR qt = 1 TO 130
-    g_tile(qt, g_const_401) = g_move_tiles(qt, g_move_step_tile)
+    g_tile(qt, g_const_401) = g_move_tiles(qt, step_frame_tile)
 NEXT qt
 g_win_copy_index = -1
 DEF SEG = VARSEG(g_tile(1, g_const_401))
 FOR k = 3 TO 130
     g_win_copy_index = g_win_copy_index + 2
-    g_strip_a(g_win_copy_index) = PEEK(VARPTR(g_tile(k, g_const_401)))
-    g_strip_a(g_win_copy_index + 1) = PEEK(VARPTR(g_tile(k, g_const_401)) + 1)
+    strip_buf_a(g_win_copy_index) = PEEK(VARPTR(g_tile(k, g_const_401)))
+    strip_buf_a(g_win_copy_index + 1) = PEEK(VARPTR(g_tile(k, g_const_401)) + 1)
 NEXT k
 g_win_copy_index = -1
-DEF SEG = VARSEG(g_tile(1, g_window_state))
+DEF SEG = VARSEG(g_tile(1, view_cell_code))
 FOR k = 3 TO 130
     g_win_copy_index = g_win_copy_index + 2
-    g_strip_b(g_win_copy_index) = PEEK(VARPTR(g_tile(k, g_window_state)))
-    g_strip_b(g_win_copy_index + 1) = PEEK(VARPTR(g_tile(k, g_window_state)) + 1)
+    strip_buf_b(g_win_copy_index) = PEEK(VARPTR(g_tile(k, view_cell_code)))
+    strip_buf_b(g_win_copy_index + 1) = PEEK(VARPTR(g_tile(k, view_cell_code)) + 1)
 NEXT k
 DEF SEG
 FOR k = 1 TO 256
-    IF g_strip_a(k) = &H53 THEN g_strip_a(k) = g_strip_b(k)
+    IF strip_buf_a(k) = &H53 THEN strip_buf_a(k) = strip_buf_b(k)
 NEXT k
 k = 2
 DEF SEG = VARSEG(g_tile(1, g_const_401))
 FOR g_win_copy_index = 1 TO 255 STEP 2
     k = k + 1
-    POKE VARPTR(g_tile(k, g_const_401)), g_strip_a(g_win_copy_index)
-    POKE VARPTR(g_tile(k, g_const_401)) + 1, g_strip_a(g_win_copy_index + 1)
+    POKE VARPTR(g_tile(k, g_const_401)), strip_buf_a(g_win_copy_index)
+    POKE VARPTR(g_tile(k, g_const_401)) + 1, strip_buf_a(g_win_copy_index + 1)
 NEXT g_win_copy_index
 DEF SEG
 g_map(g_view_cell_src_x, g_view_cell_src_y) = g_const_401
 PUT (g_cell_x(g_view_cell_src_x), g_cell_y(g_view_cell_src_y)), g_tile(1, g_const_401), PSET
-kc = 16
+freq_scale = 16
 FOR i = 1 TO 2
     IF i = 1 THEN col = 121 ELSE col = 150
     FOR j = 1 TO 6
@@ -607,8 +607,8 @@ FOR i = 1 TO 2
         CIRCLE (g_cell_x(x) + 9, g_cell_y(y) + 8), j, col
         CIRCLE (g_cell_x(x) + 8, g_cell_y(y) + 9), j, col
         CIRCLE (g_cell_x(x) + 7, g_cell_y(y) + 8), j, col
-        SOUND INT(RND(1) * (200 * kc) + 40), .1
-        kc = kc - 1
+        SOUND INT(RND(1) * (200 * freq_scale) + 40), .1
+        freq_scale = freq_scale - 1
         SOUND 12000, .1
     NEXT j
 NEXT i
@@ -616,7 +616,7 @@ PUT (g_cell_x(x), g_cell_y(y)), g_tile(1, g_map(x, y)), PSET
 show_hint_line
 w$ = g_losi_equip$(1, 2)
 w$ = LEFT$(w$, LEN(w$) - 4)
-g_mon_hp(p) = g_mon_hp(p) - INT(RND(1) * g_losi_attack + 1)
+g_mon_hp(p) = g_mon_hp(p) - INT(RND(1) * attack_losi + 1)
 IF w$ = "PIKE1" AND g_mon_kind(p) = 7 THEN
     g_mon_hp(p) = g_mon_hp(p) - INT(RND(1) * 99 + 1)
     show_hint_line
@@ -691,18 +691,18 @@ GOTO done2
 killed:
 g_losi_kills = g_losi_kills + 3
 IF g_losi_kills > 32000 THEN g_losi_kills = 32000
-xx& = g_mon_x(p)
-yy& = g_mon_y(p)
+xx& = world_x(p)
+yy& = world_y(p)
 p& = xx& + (yy& - 1) * 1024
 GET #5, p&, w
 PUT #1, p&, w
-IF g_mon_x(p) > g_view_center_x - 1 AND g_mon_x(p) < g_view_center_x + 11 AND g_mon_y(p) > g_view_center_y - 1 AND g_mon_y(p) < g_view_center_y + 11 THEN
+IF world_x(p) > g_view_center_x - 1 AND world_x(p) < g_view_center_x + 11 AND world_y(p) > g_view_center_y - 1 AND world_y(p) < g_view_center_y + 11 THEN
     g_map(x, y) = w
     PUT (g_cell_x(x), g_cell_y(y)), g_tile(1, w), PSET
 END IF
 g_mon_kind(p) = 0
-g_mon_x(p) = 0
-g_mon_y(p) = 0
+world_x(p) = 0
+world_y(p) = 0
 g_mon_hp(p) = 0
 k = 0
 FOR j = 1 TO 7
@@ -711,8 +711,8 @@ NEXT j
 IF k = 0 THEN
     g_monsters_active = 0
     FOR cr = 1 TO 7
-        g_mon_x(cr) = 0
-        g_mon_y(cr) = 0
+        world_x(cr) = 0
+        world_y(cr) = 0
         g_mon_hp(cr) = 0
         g_mon_kind(cr) = 0
         g_mon_dmg(cr) = 0
@@ -727,13 +727,13 @@ IF k = 0 THEN
 ELSE
     GOTO done2
 END IF
-IF g_gm_face = 8 THEN
-    g_gm_face = 1
+IF gm_face = 8 THEN
+    gm_face = 1
     CLOSE #2
     shift_text_block_fwd
 END IF
-IF g_losi_face = 8 THEN
-    g_losi_face = 1
+IF losi_face = 8 THEN
+    losi_face = 1
     CLOSE #2
     shift_text_block_back
 END IF
