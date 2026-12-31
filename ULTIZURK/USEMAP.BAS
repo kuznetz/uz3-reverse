@@ -75,8 +75,17 @@ DIM SHARED g_dialog_active           ' DGROUP:0C5C
 DIM SHARED g_far_cnt                 ' DGROUP:0A8E
 DIM SHARED g_write_seg               ' DGROUP:39D5
 
-70 DATA 0
-73 DATA 0, 0
+' --- DATA tables (original source lines 70..77, 8 DATA statements) ---
+' 70..72: 32 cell codes of water/fish (RESTORE 70: BUCKE watering, FPOLE fishing)
+70 DATA 41,42,43,44,51,52,53,54,61,62,63,64,65,66
+71 DATA 67,68,69,70,71,72,81,82,83,84,85,86,87,88
+72 DATA 89,90,91,92
+' 73..77: 25 pairs of scroll world coordinates (RESTORE 73: READ r&, c&, SCROLL<i3>.DAT)
+73 DATA 850,990,821,889,822,889,813,859,828,863,821,886
+74 DATA 822,886,818,879,819,879,815,873,959,925,960,928
+75 DATA 961,938,962,938,972,925,959,954,972,954,973,954
+76 DATA 974,954,970,958,174,814,346,957,151,808,176,815
+77 DATA 1003,825
 
 SUB use_map
 ' BC assigns locals on first mention (see log 4.1):
@@ -858,4 +867,6 @@ RETURN
 map_done:
 END SUB
 
-' line 73 - table of scroll coordinates (RESTORE 73 / READ r&, c&);
+' DATA tables (source lines 70..77) are at the top of the file:
+'   70..72 - 32 water cell codes for RESTORE 70 (BUCKE / FPOLE);
+'   73..77 - 25 scroll coordinate pairs for RESTORE 73 (SCROLL<i3>.DAT).

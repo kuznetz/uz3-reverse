@@ -1,4 +1,4 @@
-# Ultizurk III: The Guildmaster's Quest - Byte-Accurate Decompilation
+# Ultizurk III: The Guildmaster's Quest — Byte-Accurate Decompilation
 
 Byte-for-byte matching source code restoration of the 1993 MS-DOS RPG
 **Ultizurk III: The Guildmaster's Quest (v1.3)**.
@@ -11,10 +11,12 @@ executables: zero differences in `tools/re_cmp.py` and matching `sha256`
 ## Current Restoration Status
 
 Percent = share of the application code instructions (RTL excluded) that match
-the original after normalization.
+the original after normalization. Measured 31.12.2026 with
+`py tools/get_percent.py` — see [`docs/upd_percent.md`](docs/upd_percent.md:1)
+for the exact metric and the update procedure.
 
 Overall match of the two BASIC targets, weighted by instruction count:
-**38807 / 38826 = 99.9 %**.
+**38813 / 38826 = 100.0 %**.
 
 ### `UZ3.EXE` — 100.0 %
 
@@ -34,7 +36,7 @@ Overall match of the two BASIC targets, weighted by instruction count:
 * Two conditional jumps are encoded with the long `rel16` form in the original and with the short `rel8` form in the build — `0x0C46`: `0F 85 15 00` (`jne rel16`, 4 bytes) vs `75 15` (`jne rel8`, 2 bytes), and the same at `0x0F80`. The normalized comparison counts them as equal, but the addresses shift by 2 bytes from `0x0C48` onward
 * The image is not byte-identical yet;
 
-### `ULTIZURK.EXE` — 99.9 %
+### `original/ULTIZURK.EXE` (`ULTIZURK.EXE`) — 100.0 %
 
 **Build configuration**
 
@@ -60,18 +62,19 @@ with `--toolchain vbdos`. Their BC headers carry `+0x2C = 0x0200` (`/C:512`);
 * `ULITZURK/GUYATT.BAS` — 3510 / 3510 = 100.0 %
 * `ULITZURK/TALK.BAS` — 3114 / 3114 = 100.0 %
 * `ULITZURK/DISK.BAS` — 3193 / 3193 = 100.0 %
-* `ULITZURK/USEMAP.BAS` — 2781 / 2788 = 99.7 %
+* `ULITZURK/USEMAP.BAS` — 2787 / 2788 = 100.0 %
 
 The remaining 3 differences in `MOUSPREZ` (a DGROUP operand annotation and
 end-of-window artifacts: an extra `lcall` and zero-padding bytes decoded as
-code) and 7 in `USEMAP` (the target has a `nop`-only prologue where the build
-emits the `B$DDIM` block because the arrays are declared in `GAME`, plus two
-`nop` position artifacts) are structural. The 9 differences left in `GAME`
-are all DGROUP layout: junk decodes of DGROUP/string operands — the static
+code) and 1 in `USEMAP` (the target has an empty module prologue — the 8 `nop`s
+of its `DATA` statements — while the build emits the 12 `B$DDIM` block because
+the arrays are declared under `REM $DYNAMIC`) are structural. The 9 differences
+left in `GAME` are all DGROUP layout: junk decodes of DGROUP/string operands —
+the static
 variable and far-string offsets differ from the original, while the `DATA`
 table itself is restored (same texts, same statement count, all 16 `RESTORE`
 values match). The code addresses of `GAME` match the original with zero
-shift. See `plans/diff-map-2.md` for the full map.
+shift.
 
 **The unmatched instructions do not change the behaviour of the program.**
 They are not real instructions: the linear disassembler decodes the operand
